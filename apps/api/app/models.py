@@ -49,6 +49,12 @@ class ShiftPlanInput(BaseModel):
     solar_exposure: Literal["shade", "mixed", "direct_sun"] = "mixed"
     note: str | None = Field(default=None, max_length=500)
 
+    @model_validator(mode="after")
+    def validate_shift_window(self):
+        if self.ends_at <= self.starts_at:
+            raise ValueError("ends_at must be later than starts_at")
+        return self
+
 
 class GuidanceRequest(BaseModel):
     language: Literal["en", "te", "hi"] = "en"
