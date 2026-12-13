@@ -24,7 +24,7 @@ async def get_hourly_forecast(latitude: float, longitude: float) -> dict:
             "time": timestamp,
             "temperature_c": _at(hourly, "temperature_2m", index),
             "relative_humidity": _at(hourly, "relative_humidity_2m", index),
-            "wind_speed_ms": round((_at(hourly, "wind_speed_10m", index) or 0) / 3.6, 2),
+            "wind_speed_ms": _wind_kmh_to_ms(_at(hourly, "wind_speed_10m", index)),
             "shortwave_radiation_w_m2": _at(hourly, "shortwave_radiation", index),
         })
     return {
@@ -41,3 +41,8 @@ async def get_hourly_forecast(latitude: float, longitude: float) -> dict:
 def _at(data: dict, key: str, index: int):
     values = data.get(key, [])
     return values[index] if index < len(values) else None
+
+
+def _wind_kmh_to_ms(value: float | None) -> float | None:
+    """Convert provider km/h to m/s without inventing a value for missing data."""
+    return None if value is None else round(value / 3.6, 2)
