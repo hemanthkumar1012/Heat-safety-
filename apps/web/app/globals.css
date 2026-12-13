@@ -785,3 +785,106 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .schedule-session-status{margin:0 0 7px}
   .roster-header>div:first-child{padding-left:8px}
 }
+
+
+/* Site action ledger: visible, stateful supervisor controls. */
+.site-action-panel{padding:18px 20px;margin:15px 0}
+.site-action-panel .section-title{align-items:center}
+.site-action-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;background:#fafbfc;border:1px solid #edf0f3;border-radius:10px;margin-bottom:9px}
+.site-action-toolbar>div{display:grid;gap:3px}
+.site-action-toolbar small{font-size:7px;color:#929aa3;letter-spacing:.8px;font-weight:800}
+.site-action-toolbar strong{font:800 20px Manrope,sans-serif;color:#303b47}
+.site-action-toolbar strong em{font-size:9px;color:#939ba4;font-style:normal;margin-left:2px}
+.site-acknowledge,.site-notify-button{min-height:34px;border:0;border-radius:8px;background:#3168df;color:white;padding:0 13px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:8px;font-weight:800}
+.site-acknowledge{background:#168a5c}
+.site-acknowledge:disabled,.site-notify-button:disabled{opacity:.6}
+.site-acknowledged{display:flex;align-items:center;gap:6px;color:#279465;font-size:8px;font-weight:700}
+.site-action-list{display:grid}
+.site-action-row{display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #eff1f4}
+.site-action-state{height:22px;width:22px;border-radius:50%;display:grid;place-items:center;background:#f2f4f6;color:#8d97a2}
+.site-action-state.completed{background:#e6f6ed;color:#2d9a68}
+.site-action-state.in_progress{background:#fff4e5;color:#bd863a}
+.site-action-row>div{display:grid;gap:3px;min-width:0}
+.site-action-row strong{font-size:9px;color:#3a4551}
+.site-action-row small{font-size:7px;color:#929aa4;line-height:1.45}
+.site-action-row button{height:27px;padding:0 9px;border:1px solid #e5edf0;border-radius:7px;background:#fff;color:#54806a;font-size:7px;font-weight:800}
+.site-action-row button:hover{background:#eef8f1}
+.site-notify-button{margin-top:11px;width:100%}
+.site-action-note{font-size:7px;line-height:1.5;color:#969fa8;margin:8px 0 0}
+@media(max-width:700px){
+  .site-action-panel{padding:14px 12px}
+  .site-action-toolbar{align-items:flex-start;flex-direction:column}
+  .site-acknowledge{width:100%}
+  .site-action-row{grid-template-columns:24px minmax(0,1fr) auto;gap:6px}
+  .site-action-row strong{font-size:8px}
+}
+
+/* Larger phone/overlay composition at desktop to preserve the source-image proportions. */
+@media(min-width:921px){
+  .worker-risk-scene{
+    grid-template-columns:420px minmax(0,1fr);
+    min-height:620px;
+    padding:28px;
+  }
+  .worker-phone-device{
+    width:420px;
+    min-height:585px;
+    margin-left:0;
+    border-radius:39px;
+  }
+  .worker-phone-top{height:43px;padding:10px 26px 0;font-size:10px}
+  .worker-app-title{height:45px;padding:0 16px;gap:9px;font-size:11px}
+  .worker-app-title strong{font-size:12px}
+  .worker-phone-content{padding:17px 16px}
+  .worker-risk-chip{font-size:9px;padding:6px 10px}
+  .worker-temp-title{font-size:12px;margin-top:16px}
+  .worker-score-display{font-size:51px}
+  .worker-phone-content>small{font-size:10px}
+  .phone-actual-row{font-size:10px;padding:15px 0 12px}
+  .phone-actual-row strong{font-size:13px}
+  .phone-risk-meter{padding:14px;margin-top:15px}
+  .risk-meter-label{font-size:10px}
+  .meter-gradient{height:12px;margin:11px 0 9px}
+  .phone-risk-meter>small{font-size:9px}
+  .worker-cycle-phone{padding:13px;margin-top:14px}
+  .worker-cycle-phone>small{font-size:10px}
+  .worker-cycle-phone b{font-size:11px;padding:11px 6px}
+  .worker-phone-footer{font-size:8px;margin-top:17px}
+  .worker-chart-area{min-height:560px}
+  .worker-chart-area>svg{inset:15px 0 0;height:calc(100% - 15px)}
+  .chart-reading-card{
+    top:122px;
+    left:-440px;
+    width:610px;
+    min-width:0;
+    padding:25px 28px;
+    gap:35px;
+  }
+  .chart-reading-card span{font-size:14px}
+  .chart-reading-card strong{font-size:49px}
+  .chart-reading-card small{font-size:13px}
+  .cycle-control{min-width:205px;gap:10px}
+  .cycle-control span{font-size:13px}
+  .cycle-control b{font-size:16px;padding:14px 9px}
+  .chart-risk-badge{font-size:18px;padding:11px 24px}
+  .chart-explainer{max-width:320px;padding:15px}
+  .chart-explainer span{font-size:11px}
+  .chart-explainer p{font-size:9px}
+}
+@media(min-width:921px) and (max-width:1100px){
+  .worker-risk-scene{grid-template-columns:340px minmax(0,1fr);min-height:540px}
+  .worker-phone-device{width:340px;min-height:520px}
+  .worker-chart-area{min-height:480px}
+  .chart-reading-card{left:-365px;width:500px;padding:18px 20px;gap:20px}
+  .chart-reading-card strong{font-size:38px}
+  .cycle-control{min-width:150px}
+}
+@media(max-width:700px){
+  .worker-phone-device{width:100%;max-width:320px;min-height:420px;margin:3px auto}
+  .chart-reading-card{top:35px;left:8px;width:calc(100% - 16px);min-width:0;padding:13px;gap:10px}
+  .chart-reading-card strong{font-size:25px}
+  .chart-reading-card span{font-size:10px}
+  .cycle-control{min-width:105px}
+  .cycle-control span{font-size:10px}
+  .cycle-control b{font-size:10px;padding:8px 4px}
+}
