@@ -445,3 +445,5 @@ a{color:inherit;text-decoration:none}
   .metric-label{font-size:8px}
   .metric-detail{font-size:7px}
 }
+
+@media(max-width:760px){.sidebar>.nav-group~.nav-group{display:none}}
