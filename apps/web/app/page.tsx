@@ -131,6 +131,7 @@ export default function Home() {
   const [schedulePublished, setSchedulePublished] = useState(false);
   const [scheduleBookmarked, setScheduleBookmarked] = useState(false);
   const [scheduleFeedback, setScheduleFeedback] = useState("Sample roster · assignments are for interface demonstration.");
+  const [demoNotifications, setDemoNotifications] = useState(0);
   const [archiveMessage, setArchiveMessage] = useState("");
 
   const selectedAlert = useMemo(() => alerts.find((alert) => alert.id === selected) || alerts[0], [alerts, selected]);
@@ -192,9 +193,16 @@ export default function Home() {
   }, [language, selectedAlert?.id, selectedAlert?.band]);
 
   async function acknowledge() {
-    if (!selectedAlert || !apiReady) return;
+    if (!selectedAlert) return;
     setBusy("ack");
     try {
+      if (!apiReady) {
+        setAlerts((items) => items.map((item) => item.id === selectedAlert.id
+          ? { ...item, acknowledged: true, acknowledged_by: "Demo supervisor · local" }
+          : item));
+        setStatus("Safety review acknowledged in this browser session. It is not synced to a server.");
+        return;
+      }
       const updated = await requestJson("/api/v1/alerts/" + selectedAlert.id + "/acknowledge", {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ acknowledged_by: "Demo supervisor" })
@@ -206,9 +214,18 @@ export default function Home() {
   }
 
   async function updateAction(action: ProtectiveAction, actionStatus: ActionStatus) {
-    if (!selectedAlert || !apiReady) return;
+    if (!selectedAlert) return;
     setBusy(action.id);
     try {
+      if (!apiReady) {
+        setAlerts((items) => items.map((item) => item.id === selectedAlert.id
+          ? { ...item, actions: item.actions.map((entry) => entry.id === action.id
+              ? { ...entry, status: actionStatus, notes: actionStatus === "completed" ? "Completed in local demo session." : entry.notes }
+              : entry) }
+          : item));
+        setStatus("Protective action updated in this browser session. It is not synced to a server.");
+        return;
+      }
       const updated = await requestJson("/api/v1/alerts/" + selectedAlert.id + "/actions/" + action.id, {
         method: "PATCH", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: actionStatus, notes: actionStatus === "completed" ? "Completed in supervisor console." : action.notes })
@@ -220,9 +237,14 @@ export default function Home() {
   }
 
   async function notifyTeam() {
-    if (!selectedAlert || !apiReady) return;
+    if (!selectedAlert) return;
     setBusy("notify");
     try {
+      if (!apiReady) {
+        setDemoNotifications((value) => value + 1);
+        setStatus("Team alert recorded in this browser session only. No SMS, push or external message was sent.");
+        return;
+      }
       await requestJson("/api/v1/alerts/" + selectedAlert.id + "/notify", { method: "POST" });
       setStatus("Demo notification queued. No SMS or push message has been sent.");
     } catch { setStatus("Could not queue notification. Check the API connection."); }
@@ -395,7 +417,7 @@ export default function Home() {
             <div className="team-lead"><span className="team-avatar purple">BL</span><span><strong>Brett Lauble</strong><small>Site supervisor</small></span><span className="team-presence">Active</span></div>
             <div className="team-lead"><span className="team-avatar teal">TB</span><span><strong>Tater Bug</strong><small>Safety lead</small></span><button className="call-button" aria-label="Phone contact not configured" title="No phone number configured for this demo contact" onClick={() => setStatus("No telephone number is configured for this demonstration contact.")}><Phone size={13} /></button></div>
             <div className="team-lead"><span className="team-avatar coral">AO</span><span><strong>Angie O'Bryan</strong><small>Team coordinator</small></span><span className="team-presence">Active</span></div>
-            <button className="send-group" onClick={() => void notifyTeam()} disabled={!apiReady || busy === "notify"}><Send size={14} /> {busy === "notify" ? "Queueing..." : "Send group alert"}</button>
+            <button className="send-group" onClick={() => void notifyTeam()} disabled={busy === "notify"}><Send size={14} /> {busy === "notify" ? "Queueing..." : "Send group alert"}</button>
           </section>
 
           <section className="panel alerts-panel" id="alert-feed">
@@ -425,7 +447,7 @@ export default function Home() {
               <div className="phone-site-card"><div className="phone-card-top"><strong>{siteName}</strong><span className="phone-low">ACTIVE</span></div><small>{selectedSite?.district || "Chittoor"}, Andhra Pradesh</small><div className="phone-line"><span>Current screening</span><b>76.5°F</b></div><div className="phone-line"><span>Last checked</span><b>Today · demo</b></div><div className="phone-line"><span>Next check</span><b>08:00 AM</b></div><button onClick={() => setView("worker")}>View heat details</button></div>
               <div className="phone-dots"><i /><i /><i /><i /></div>
               <div className="phone-section-heading"><span className="phone-chart-icon"><Activity size={15} /></span><strong>System Overview</strong></div>
-              <div className="phone-kpis"><div><MapPin size={15} /><b>{sites.length}</b><small>Sites</small></div><div><Users size={15} /><b>5</b><small>Teams</small></div><div><UserRound size={15} /><b>{totals.workers}</b><small>Workers</small></div><div><Bell size={15} /><b>{totals.unacknowledged}</b><small>Alerts</small></div></div>
+              <div className="phone-kpis"><div><MapPin size={15} /><b>{sites.length}</b><small>Sites</small></div><div><Users size={15} /><b>5</b><small>Teams</small></div><div><UserRound size={15} /><b>{totals.workers}</b><small>Workers</small></div><div><Bell size={15} /><b>{demoNotifications}</b><small>Alerts sent</small></div></div>
               <div className="phone-quick"><ZapIcon /> Quick Actions</div>
             </div>
             <div className="phone-home" />
@@ -551,8 +573,24 @@ export default function Home() {
     {view === "sites" && <main className="standard-page">
       <div className="page-toolbar"><div><span className="eyebrow">MONITORING NETWORK</span><h1>Worksites</h1><p>Review site conditions, risk screening and assigned actions.</p></div><button className="button-orange" onClick={() => setView("schedule")}><CalendarDays size={15} /> Plan shifts</button></div>
       <div className="site-card-grid">{alerts.map((alert) => { const site = sites.find((item) => item.id === alert.site_id); return <button className={"site-detail-card " + (selected === alert.id ? "selected" : "")} key={alert.id} onClick={() => setSelected(alert.id)}>
-        <div className="site-card-top"><span className="site-card-icon"><Building2 size={19} /></span><span className={"risk-tag " + scoreTone(alert.band)}>{bandLabel(alert.band)}</span></div><h2>{site?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</h2><p><MapPin size={13} /> {site?.district || "India"} district · {site?.work_type || "outdoor"}</p><div className="site-card-stats"><div><small>Workers</small><b>{site?.worker_count || 0}</b></div><div><small>Screening score</small><b>{alert.score}/100</b></div><div><small>Open actions</small><b>{openActions(alert)}</b></div></div><span className="site-card-link" onClick={() => setView("dashboard")}>View site dashboard <ArrowUpRight size={14} /></span>
+        <div className="site-card-top"><span className="site-card-icon"><Building2 size={19} /></span><span className={"risk-tag " + scoreTone(alert.band)}>{bandLabel(alert.band)}</span></div><h2>{site?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</h2><p><MapPin size={13} /> {site?.district || "India"} district · {site?.work_type || "outdoor"}</p><div className="site-card-stats"><div><small>Workers</small><b>{site?.worker_count || 0}</b></div><div><small>Screening score</small><b>{alert.score}/100</b></div><div><small>Open actions</small><b>{openActions(alert)}</b></div></div><span className="site-card-link">Selected site <Check size={13} /></span>
       </button>; })}</div>
+      {selectedAlert && <section className="panel site-action-panel">
+        <SectionTitle eyebrow="SUPERVISOR ACTIONS" title={(selectedSite?.name?.replace(" Demonstration Worksite", "") || "Selected worksite") + " · Protective checklist"} detail="Acknowledge the review and record the safety measures completed by the team." action={<span className={"risk-tag " + scoreTone(selectedAlert.band)}>{bandLabel(selectedAlert.band)}</span>} />
+        <div className="site-action-toolbar">
+          <div><small>SCREENING SCORE</small><strong>{selectedAlert.score}<em>/100</em></strong></div>
+          {!selectedAlert.acknowledged
+            ? <button className="site-acknowledge" onClick={() => void acknowledge()} disabled={busy === "ack"}><CheckCircle2 size={14} /> {busy === "ack" ? "Recording..." : "Acknowledge review"}</button>
+            : <span className="site-acknowledged"><CheckCircle2 size={14} /> Reviewed by {selectedAlert.acknowledged_by || "supervisor"}</span>}
+        </div>
+        <div className="site-action-list">{selectedAlert.actions.map((action) => <div className="site-action-row" key={action.id}>
+          <span className={"site-action-state " + action.status}>{action.status === "completed" ? <Check size={13} /> : action.status === "in_progress" ? <Clock3 size={13} /> : <span />}</span>
+          <div><strong>{action.title}</strong><small>{action.status.replace("_", " ")}{action.notes ? " · " + action.notes : ""}</small></div>
+          {action.status !== "completed" && action.status !== "waived" && <button onClick={() => void updateAction(action, "completed")} disabled={busy === action.id}>{busy === action.id ? "Saving..." : "Mark done"}</button>}
+        </div>)}</div>
+        <button className="site-notify-button" onClick={() => void notifyTeam()} disabled={busy === "notify"}><Send size={14} /> {busy === "notify" ? "Recording alert..." : "Send team alert"}</button>
+        <p className="site-action-note">{apiReady ? "API connected · updates are sent to the demonstration API." : "Local demo mode · updates stay in this browser session; no external alert is sent."}</p>
+      </section>}
       <div className="page-note">Screening scores are prototype indicators, not on-site WBGT readings or medical work-clearance decisions.</div>
     </main>}
 
