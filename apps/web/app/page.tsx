@@ -2,24 +2,28 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
-  Activity, AlertCircle, AlertTriangle, ArrowDownRight, ArrowUpRight,
-  Bell, Bike, Building2, CalendarDays, Check, CheckCircle2, ChevronDown,
-  Clock3, CloudSun, Droplets, Gauge, HardHat, Leaf, MapPin, Plus,
-  RefreshCw, Send, ShieldAlert, ShieldCheck, Sprout, Sun, ThermometerSun,
-  Users, Wind, X
+  Activity, AlertCircle, AlertTriangle, ArrowRight, ArrowUpRight,
+  Bell, BookOpen, CalendarDays, Check, CheckCircle2, ChevronDown,
+  ChevronLeft, ChevronRight, ClipboardList, CloudSun, Download,
+  Droplets, FileBarChart, FileText, Filter, Gauge, HeartPulse,
+  MapPin, Menu, Plus, Search, Settings, Shield, ShieldAlert,
+  ShieldCheck, Sun, Thermometer, ThermometerSun, Users, Wind, X,
+  Clock3, Building2, UserRound, Eye, RefreshCw, Send, Phone,
+  CalendarRange, MoreVertical
 } from "lucide-react";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+
 type Site = { id: string; name: string; district: string; latitude: number; longitude: number; work_type: string; worker_count: number };
 type ActionStatus = "open" | "in_progress" | "completed" | "waived";
 type ProtectiveAction = { id: string; title: string; status: ActionStatus; notes: string | null };
 type Alert = { id: string; site_id: string; score: number; band: string; acknowledged: boolean; acknowledged_by: string | null; actions: ProtectiveAction[] };
-type WeatherHour = { time: string; temperature_c: number | null; relative_humidity: number | null; wind_speed_ms: number | null; shortwave_radiation_w_m2?: number | null };
+type WeatherHour = { time: string; temperature_c: number | null; relative_humidity: number | null; wind_speed_ms: number | null };
 type Weather = { hours: WeatherHour[]; source: string; timezone?: string; disclaimer?: string };
 type ForecastHour = { time: string; temperature_c: number; score: number; band: string; headline: string };
 type RiskForecast = { hours: ForecastHour[]; source: string; disclaimer: string };
 type Shift = { id: string; worksite_id: string; starts_at: string; ends_at: string; workload: string; solar_exposure: string; note: string | null; status: string };
-type View = "overview" | "worker" | "shifts";
+type View = "dashboard" | "sites" | "people" | "reports" | "learning" | "schedule" | "worker";
 type Language = "en" | "te" | "hi";
 
 const fallbackSites: Site[] = [
@@ -70,12 +74,7 @@ const guideCopy = {
 const BAND_LABELS: Record<string, string> = { critical: "Critical", high: "High attention", elevated: "Elevated", routine: "Routine" };
 const bandLabel = (band: string) => BAND_LABELS[band] || band;
 const openActions = (alert: Alert) => alert.actions.filter((action) => action.status !== "completed" && action.status !== "waived").length;
-const siteIcon = (work: string) => {
-  if (work === "agriculture") return <Sprout size={16} />;
-  if (work === "construction") return <HardHat size={16} />;
-  if (work === "delivery") return <Bike size={16} />;
-  return <Building2 size={16} />;
-};
+const scoreTone = (band: string) => band === "critical" || band === "high" ? "hot" : band === "elevated" ? "warm" : "cool";
 const formatTime = (value?: string) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -85,51 +84,49 @@ const formatShiftTime = (value: string) => {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? value : date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 };
-const scoreTone = (band: string) => band === "critical" || band === "high" ? "hot" : band === "elevated" ? "warm" : "cool";
 
-function MetricCard({ icon, label, value, detail, trend }: {
-  icon: React.ReactNode; label: string; value: string | number; detail: string; trend?: "up" | "down";
-}) {
-  return <article className="metric-card">
-    <div className="metric-card-top"><span className="metric-icon">{icon}</span>{trend && <span className={"trend " + trend}>{trend === "up" ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />}{trend === "up" ? "Needs attention" : "Improving"}</span>}</div>
-    <div className="metric-label">{label}</div>
-    <div className="metric-value">{value}</div>
-    <div className="metric-detail">{detail}</div>
-  </article>;
+const roster = [
+  { name: "Brett Lauble", role: "Site supervisor", initials: "BL", color: "mint", phone: "Primary contact" },
+  { name: "Tater Bug", role: "Safety lead", initials: "TB", color: "lavender", phone: "Field support" },
+  { name: "Angie O'Bryan", role: "Team coordinator", initials: "AO", color: "peach", phone: "Shift coordination" }
+];
+
+const schedulePeople = ["A. Gellongin", "O. Reihswaher", "L. Zihn", "L. Alexander", "A. McCoy", "R. Richards", "D. Russell", "E. Pena", "K. Murphy", "A. Mati", "J. James", "K. Charles", "J. Morgan", "S. Schwarzenegger"];
+
+function MetricCard({ icon, label, value, detail }: { icon: React.ReactNode; label: string; value: string | number; detail: string }) {
+  return <article className="metric-card"><span className="metric-icon">{icon}</span><div><small>{label}</small><strong>{value}</strong><em>{detail}</em></div></article>;
 }
 
-function SectionTitle({ eyebrow, title, detail, action }: {
-  eyebrow?: string; title: string; detail?: string; action?: React.ReactNode;
-}) {
-  return <div className="section-title">
-    <div>{eyebrow && <div className="section-eyebrow">{eyebrow}</div>}<h2>{title}</h2>{detail && <p>{detail}</p>}</div>
-    {action}
-  </div>;
+function SectionTitle({ eyebrow, title, detail, action }: { eyebrow?: string; title: string; detail?: string; action?: React.ReactNode }) {
+  return <div className="section-title"><div>{eyebrow && <div className="section-eyebrow">{eyebrow}</div>}<h2>{title}</h2>{detail && <p>{detail}</p>}</div>{action}</div>;
 }
 
 export default function Home() {
-  const [view, setView] = useState<View>("overview");
+  const [view, setView] = useState<View>("dashboard");
   const [language, setLanguage] = useState<Language>("en");
   const [sites, setSites] = useState<Site[]>(fallbackSites);
   const [alerts, setAlerts] = useState<Alert[]>(fallbackAlerts);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [forecast, setForecast] = useState<RiskForecast | null>(null);
-  const [selected, setSelected] = useState("alert-chennai");
-  const [status, setStatus] = useState("Demo workspace · connect the API for live weather");
+  const [selected, setSelected] = useState("alert-punganur");
+  const [status, setStatus] = useState("Demo workspace · live conditions are not connected");
   const [loading, setLoading] = useState(false);
   const [apiReady, setApiReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [guidance, setGuidance] = useState("Your safety comes first. Follow your worksite safety plan.");
   const [shiftFormOpen, setShiftFormOpen] = useState(false);
   const [shiftDraft, setShiftDraft] = useState({
-    worksite_id: fallbackSites[0].id,
-    starts_at: "2026-12-14T06:00",
-    ends_at: "2026-12-14T10:00",
-    workload: "moderate",
-    solar_exposure: "mixed",
-    note: ""
+    worksite_id: fallbackSites[0].id, starts_at: "2026-12-14T06:00", ends_at: "2026-12-14T10:00",
+    workload: "moderate", solar_exposure: "mixed", note: ""
   });
+  const [alertsEnabled, setAlertsEnabled] = useState(true);
+  const [monitoringPaused, setMonitoringPaused] = useState(false);
+  const [manualCheckOpen, setManualCheckOpen] = useState(false);
+  const [weekOffset, setWeekOffset] = useState(0);
+  const [scheduleAssignments, setScheduleAssignments] = useState<Record<string, string[]>>({});
+  const [assignedSearch, setAssignedSearch] = useState("");
+  const [archiveMessage, setArchiveMessage] = useState("");
 
   const selectedAlert = useMemo(() => alerts.find((alert) => alert.id === selected) || alerts[0], [alerts, selected]);
   const selectedSite = useMemo(() => sites.find((site) => site.id === selectedAlert?.site_id), [sites, selectedAlert]);
@@ -141,7 +138,6 @@ export default function Home() {
   }), [sites, alerts]);
   const highestRisk = useMemo(() => alerts.reduce<Alert | null>((highest, item) => !highest || item.score > highest.score ? item : highest, null), [alerts]);
   const topHour = weather?.hours?.find((hour) => new Date(hour.time).getTime() >= Date.now()) || weather?.hours?.[0];
-  const peakTemperature = weather?.hours?.reduce((max, item) => item.temperature_c == null ? max : Math.max(max, item.temperature_c), 0) || null;
   const copy = guideCopy[language];
 
   async function requestJson(path: string, init?: RequestInit) {
@@ -169,24 +165,21 @@ export default function Home() {
       ]);
       setWeather(weatherData);
       setForecast(forecastData);
-      setStatus("Connected · demonstration ledger · Open-Meteo forecast " + (weatherData ? "available" : "unavailable"));
+      setStatus("Connected · demonstration ledger · " + (weatherData ? "Open-Meteo forecast available" : "weather forecast unavailable"));
     } catch {
       setApiReady(false);
       setSites(fallbackSites);
       setAlerts(fallbackAlerts);
-      setStatus("Demo mode · API unavailable · actions are disabled until the API is running");
-    } finally {
-      setLoading(false);
-    }
+      setStatus("Demo mode · API unavailable · actions remain disabled");
+    } finally { setLoading(false); }
   }
 
-  useEffect(() => { loadWorkspace(); }, []);
+  useEffect(() => { void loadWorkspace(); }, []);
 
   useEffect(() => {
     if (!selectedAlert) return;
     requestJson("/api/v1/guidance", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ language, band: selectedAlert.band })
     }).then((data) => setGuidance(data.message)).catch(() => {
       setGuidance("Follow your worksite safety plan. Keep water accessible, take planned recovery breaks and report symptoms immediately.");
@@ -233,15 +226,11 @@ export default function Home() {
 
   async function createShift(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!apiReady) {
-      setStatus("Start the API before creating a shift. Demo fallback records are read-only.");
-      return;
-    }
+    if (!apiReady) { setStatus("Start the API before creating a shift. Demo fallback records are read-only."); return; }
     const start = new Date(shiftDraft.starts_at);
     const end = new Date(shiftDraft.ends_at);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
-      setStatus("Choose a valid shift window. End time must be after start time.");
-      return;
+      setStatus("Choose a valid shift window. End time must be after start time."); return;
     }
     setBusy("shift");
     try {
@@ -256,181 +245,286 @@ export default function Home() {
     finally { setBusy(null); }
   }
 
+  function exportReport() {
+    const rows = [
+      ["Worksite", "District", "Screening score", "Risk band", "Open actions"],
+      ...alerts.map((alert) => {
+        const site = sites.find((item) => item.id === alert.site_id);
+        return [site?.name || alert.site_id, site?.district || "", String(alert.score), alert.band, String(openActions(alert))];
+      })
+    ];
+    const csv = rows.map((row) => row.map((cell) => '"' + cell.replace(/"/g, '""') + '"').join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url; anchor.download = "heatsafe-demonstration-report.csv"; anchor.click();
+    URL.revokeObjectURL(url);
+    setStatus("CSV report exported from the current demonstration records.");
+  }
+
   const navItems: Array<{ id: View; label: string; icon: React.ReactNode }> = [
-    { id: "overview", label: "Overview", icon: <Activity size={17} /> },
-    { id: "worker", label: "Worker experience", icon: <ShieldCheck size={17} /> },
-    { id: "shifts", label: "Shift planner", icon: <CalendarDays size={17} /> }
+    { id: "dashboard", label: "Dashboard", icon: <Activity size={15} /> },
+    { id: "sites", label: "Sites", icon: <MapPin size={15} /> },
+    { id: "people", label: "People", icon: <Users size={15} /> },
+    { id: "reports", label: "Reports", icon: <FileBarChart size={15} /> },
+    { id: "learning", label: "Learning", icon: <BookOpen size={15} /> },
+    { id: "schedule", label: "Schedule", icon: <CalendarDays size={15} /> }
   ];
 
-  return <div className="app-shell">
-    <aside className="sidebar">
-      <div className="brand-lockup"><div className="brand-symbol"><Leaf size={21} strokeWidth={2.2} /></div><div><div className="brand-word">heatsafe<span>.</span></div><div className="brand-caption">INDIA · WORKER PROTECTION</div></div></div>
-      <div className="workspace-switch"><div className="workspace-avatar">HS</div><div className="workspace-copy"><strong>Field operations</strong><span>South India pilot</span></div><ChevronDown size={15} /></div>
-      <div className="nav-group"><div className="nav-heading">WORKSPACE</div>
-        {navItems.map((item) => <button key={item.id} className={"nav-link " + (view === item.id ? "active" : "")} onClick={() => setView(item.id)}>
-          <span className="nav-icon">{item.icon}</span><span>{item.label}</span>{view === item.id && <span className="nav-active-mark" />}
-        </button>)}
+  const siteName = selectedSite?.name?.replace(" Demonstration Worksite", "") || "Punganur";
+  const selectedScore = selectedAlert?.score ?? 68;
+  const scheduleDays = Array.from({ length: 4 }, (_, index) => {
+    const date = new Date(2026, 11, 14 + index + weekOffset * 7);
+    return { key: date.toISOString().slice(0, 10), label: date.toLocaleDateString("en-IN", { month: "short", day: "numeric" }), weekday: date.toLocaleDateString("en-IN", { weekday: "short" }).toUpperCase() };
+  });
+
+  function addSchedulePerson(slot: string) {
+    setScheduleAssignments((current) => {
+      const existing = current[slot] || [];
+      const nextPerson = schedulePeople[Object.values(current).reduce((sum, names) => sum + names.length, 0) % schedulePeople.length];
+      return { ...current, [slot]: [...existing, nextPerson] };
+    });
+  }
+
+  return <div className="heat-app">
+    <header className="top-header">
+      <button className="brand" onClick={() => setView("dashboard")} aria-label="HeatSafe home">
+        <span className="brand-mark"><ThermometerSun size={20} /></span>
+        <span className="brand-copy"><strong>HEAT<span>SAFE</span></strong><small>HEAT RISK MONITORING SYSTEM</small></span>
+      </button>
+      <nav className="primary-nav" aria-label="Primary navigation">
+        {navItems.map((item) => <button key={item.id} className={view === item.id ? "active" : ""} onClick={() => setView(item.id)}>{item.icon}<span>{item.label}</span></button>)}
+      </nav>
+      <div className="header-actions">
+        <button className="header-icon" aria-label="Notifications" onClick={() => setView("dashboard")}><Bell size={17} /><i>{totals.unacknowledged}</i></button>
+        <button className="admin-menu"><span className="admin-avatar">S</span><span><strong>System Admin</strong><small>SUPERVISOR</small></span><ChevronDown size={13} /></button>
+        <button className="header-icon mobile-menu" aria-label="Menu" onClick={() => setView(view === "dashboard" ? "schedule" : "dashboard")}><Menu size={18} /></button>
       </div>
-      <div className="sidebar-divider" />
-      <div className="nav-group"><div className="nav-heading">MONITORING</div>
-        <button className="nav-link" onClick={() => { setView("overview"); document.getElementById("risk-sites")?.scrollIntoView({ behavior: "smooth" }); }}><span className="nav-icon"><MapPin size={17} /></span><span>Worksites</span><span className="nav-count">{sites.length}</span></button>
-        <button className="nav-link" onClick={() => { setView("overview"); document.getElementById("action-center")?.scrollIntoView({ behavior: "smooth" }); }}><span className="nav-icon"><Bell size={17} /></span><span>Alerts & actions</span>{totals.unacknowledged > 0 && <span className="nav-count alert-count">{totals.unacknowledged}</span>}</button>
+    </header>
+
+    {view === "dashboard" && <main className="dashboard-page">
+      <div className="site-heading">
+        <span className="site-pin"><MapPin size={22} /></span>
+        <div><h1>{siteName.toUpperCase()}</h1><p>{selectedSite?.district || "Chittoor"}, Andhra Pradesh <i /> <span className="active-label">● Active monitoring</span></p></div>
+        <div className="site-heading-tools"><span className="demo-chip">DEMO WORKSPACE</span><button className="icon-soft" onClick={() => void loadWorkspace()} disabled={loading} aria-label="Refresh monitoring"><RefreshCw size={16} /></button><button className="icon-soft" aria-label="More site options"><MoreVertical size={16} /></button></div>
       </div>
-      <div className="sidebar-spacer" />
-      <div className="sidebar-safety-card"><div className="safety-card-icon"><ShieldCheck size={17} /></div><strong>People before productivity.</strong><p>HeatSafe helps teams turn environmental warnings into protective action.</p><span>BUILT FOR OUTDOOR WORK</span></div>
-      <div className="sidebar-profile"><div className="profile-avatar">HS</div><div className="profile-copy"><strong>HeatSafe Admin</strong><span>Demo workspace</span></div><button aria-label="Profile options"><ChevronDown size={15} /></button></div>
-    </aside>
 
-    <main className="main-content">
-      <header className="topbar">
-        <div className="breadcrumb"><span>HeatSafe</span><span className="crumb-slash">/</span><strong>{view === "overview" ? "Overview" : view === "worker" ? "Worker experience" : "Shift planner"}</strong></div>
-        <div className="topbar-right">
-          <div className="date-stamp"><CalendarDays size={14} /><span>{new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", month: "short", day: "numeric" })}</span></div>
-          <div className="topbar-divider" />
-          <label className="language-select"><span>Language</span><select value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label="Select language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select><ChevronDown size={13} /></label>
-          <button className={"top-icon-button " + (loading ? "spinning" : "")} onClick={loadWorkspace} aria-label="Refresh dashboard" disabled={loading}><RefreshCw size={16} /></button>
-          <button className="notification-button" onClick={() => { setView("overview"); document.getElementById("action-center")?.scrollIntoView({ behavior: "smooth" }); }} aria-label="View alerts"><Bell size={17} /><span /></button>
-          <div className="top-avatar">HS</div>
-        </div>
-      </header>
-
-      {view === "overview" && <div className="page-content">
-        <div className="page-heading-row"><div><div className="overline">FIELD INTELLIGENCE <span className="overline-dot" /> SOUTH INDIA</div><h1>Field operations. <span>People come first.</span></h1><p className="page-subtitle">A clear view of heat exposure, worksite readiness and the actions that matter today.</p></div>
-          <div className="heading-actions"><span className={"connection-pill " + (status.startsWith("Connected") ? "connected" : "")}><span />{status.startsWith("Connected") ? "API connected" : "Demo environment"}</span><button className="button button-outline" onClick={loadWorkspace} disabled={loading}><RefreshCw size={14} /> Refresh data</button></div>
-        </div>
-
-        <section className="hero-panel">
-          <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
-          <div className="hero-content">
-            <div className="hero-kicker"><span className="live-dot" /> FIELD OPERATIONS <span className="hero-kicker-sep">/</span> {weather ? "WEATHER FORECAST CONNECTED" : "WEATHER DATA PENDING"}</div>
-            <h2>Make the next shift<br /><em>safer by design.</em></h2>
-            <p>Turn changing weather conditions into clear, worksite-specific decisions. Give supervisors the context to act before exposure peaks.</p>
-            <div className="hero-pills"><span><CloudSun size={14} /> Hourly forecast</span><span><ShieldCheck size={14} /> Action tracking</span><span><Users size={14} /> Worker-first</span></div>
-          </div>
-          <div className="hero-risk-card">
-            <div className="hero-risk-top"><span>HIGHEST DEMONSTRATION SCORE</span><span className="risk-live-indicator demo-indicator"><i /> DEMO</span></div>
-            <div className="risk-gauge-row">
-              <div className={"risk-gauge " + scoreTone(highestRisk?.band || "routine")} style={{ "--score": (highestRisk?.score || 0) + "%" } as React.CSSProperties}><div className="gauge-inner"><strong>{highestRisk?.score ?? "—"}</strong><span>/ 100</span></div></div>
-              <div className="gauge-copy"><span className={"risk-tag " + scoreTone(highestRisk?.band || "routine")}>{bandLabel(highestRisk?.band || "routine")}</span><strong>{sites.find((site) => site.id === highestRisk?.site_id)?.name?.replace(" Demonstration Worksite", "") || "No worksite selected"}</strong><small>Priority review recommended</small></div>
-            </div>
-            <div className="hero-risk-foot"><AlertTriangle size={14} /><span>Review task timing, water access and recovery arrangements.</span></div>
-          </div>
-        </section>
-
-        <section className="metrics-grid">
-          <MetricCard icon={<MapPin size={17} />} label="Worksites monitored" value={sites.length} detail="Across the pilot region" />
-          <MetricCard icon={<Users size={17} />} label="People in demo teams" value={totals.workers} detail="Illustrative worker count" />
-          <MetricCard icon={<AlertCircle size={17} />} label="Awaiting acknowledgement" value={totals.unacknowledged} detail="Supervisor review needed" trend={totals.unacknowledged ? "up" : undefined} />
-          <MetricCard icon={<CheckCircle2 size={17} />} label="Open protective actions" value={totals.open} detail="Items not yet closed" />
-        </section>
-
-        <div className="dashboard-grid">
-          <div className="dashboard-primary">
-            <section id="risk-sites" className="surface-card worksite-card">
-              <SectionTitle eyebrow="REGIONAL MONITORING" title="Worksite risk overview" detail="Select a worksite to inspect its safety actions." action={<button className="text-action" onClick={() => setView("shifts")}>View shifts <ArrowUpRight size={14} /></button>} />
-              <div className="worksite-list">{alerts.map((alert) => {
-                const site = sites.find((item) => item.id === alert.site_id);
-                const active = selected === alert.id;
-                return <button key={alert.id} className={"worksite-row " + (active ? "selected" : "")} onClick={() => setSelected(alert.id)}>
-                  <span className={"worksite-type-icon " + scoreTone(alert.band)}>{siteIcon(site?.work_type || "other")}</span>
-                  <span className="worksite-main"><strong>{site?.name?.replace(" Demonstration Worksite", "") || alert.site_id}</strong><small><MapPin size={11} /> {site?.district || "India"} district <i /> {site?.work_type || "Outdoor work"}</small></span>
-                  <span className="worksite-progress-wrap"><span className="worksite-progress-label">{openActions(alert)} actions open</span><span className="worksite-progress"><i style={{ width: Math.max(8, 100 - openActions(alert) * 16) + "%" }} /></span></span>
-                  <span className={"worksite-score " + scoreTone(alert.band)}><strong>{alert.score}</strong><small>{bandLabel(alert.band)}</small></span>
-                  <span className="row-chevron"><ChevronDown size={15} /></span>
-                </button>;
-              })}</div>
-              <div className="worksite-card-footer"><span><i className="legend-dot hot" /> High attention</span><span><i className="legend-dot warm" /> Elevated</span><span><i className="legend-dot cool" /> Routine</span><small>Prototype screening scores · not WBGT</small></div>
-            </section>
-
-            <section className="surface-card forecast-card">
-              <SectionTitle eyebrow="ENVIRONMENTAL INTELLIGENCE" title="Hourly heat attention" detail="Forecast-derived screening for a heavy outdoor task." action={<span className="forecast-source"><CloudSun size={13} /> {forecast?.source || "Open-Meteo"}</span>} />
-              {forecast?.hours?.length ? <div className="forecast-chart">
-                <div className="chart-y-labels"><span>Critical</span><span>High</span><span>Elevated</span><span>Routine</span></div>
-                <div className="chart-area"><div className="chart-guides"><i /><i /><i /><i /></div>
-                  <div className="chart-bars">{forecast.hours.slice(0, 12).map((item, index) => <div className="chart-column" key={item.time + index}>
-                    <div className="chart-bar-track"><i className={"chart-bar " + scoreTone(item.band)} style={{ height: Math.max(5, item.score) + "%" }} title={item.headline + " · score " + item.score} /></div><span>{formatTime(item.time)}</span>
-                  </div>)}</div>
-                </div>
-              </div> : <div className="forecast-empty"><div className="forecast-empty-icon"><CloudSun size={21} /></div><strong>Hourly risk forecast will appear here</strong><span>Connect the API to load forecast-derived screening values.</span></div>}
-              <div className="forecast-summary">
-                <div><span className="summary-icon"><ThermometerSun size={15} /></span><span><small>Next forecast hour</small><strong>{topHour?.temperature_c != null ? topHour.temperature_c + "°C" : "—"}</strong></span></div>
-                <div><span className="summary-icon"><Droplets size={15} /></span><span><small>Relative humidity</small><strong>{topHour?.relative_humidity != null ? topHour.relative_humidity + "%" : "—"}</strong></span></div>
-                <div><span className="summary-icon"><Wind size={15} /></span><span><small>Wind speed</small><strong>{topHour?.wind_speed_ms != null ? topHour.wind_speed_ms + " m/s" : "—"}</strong></span></div>
-                <div><span className="summary-icon"><Sun size={15} /></span><span><small>Forecast peak</small><strong>{peakTemperature ? peakTemperature.toFixed(1) + "°C" : "—"}</strong></span></div>
+      <div className="dashboard-layout">
+        <div className="dashboard-primary">
+          <section className="panel conditions-panel">
+            <SectionTitle eyebrow="CURRENT CONDITIONS" title="Heat exposure overview" action={<span className="sample-label"><i /> SAMPLE DISPLAY</span>} />
+            <div className="conditions-layout">
+              <div className="heat-reading">
+                <div className="reading-top"><span>DEMO READING</span><span>Reference 82.0°F</span></div>
+                <div className="reading-value">76.5<sup>°F</sup></div>
+                <strong>Heat index · illustrative</strong>
+                <div className="reading-divider" />
+                <div className="reading-bottom"><span>Margin to reference</span><b>+5.5°F</b></div>
+                <div className="reading-glow"><Thermometer size={96} /></div>
               </div>
-              <div className="forecast-disclaimer">{forecast?.disclaimer || "Forecast screening only. This is not an on-site WBGT measurement or a safe-work clearance."}</div>
-            </section>
-          </div>
+              <div className="condition-stats">
+                <div><small>Air temperature</small><strong>{topHour?.temperature_c != null ? (topHour.temperature_c * 9 / 5 + 32).toFixed(1) + "°F" : "62°F"}</strong></div>
+                <div><small>Heat index</small><strong>62°F</strong></div>
+                <div><small>Humidity</small><strong>{topHour?.relative_humidity != null ? topHour.relative_humidity + "%" : "70%"}</strong></div>
+                <div><small>Wind speed</small><strong>{topHour?.wind_speed_ms != null ? (topHour.wind_speed_ms * 2.237).toFixed(1) + " mph" : "3 mph"}</strong></div>
+                <div className="next-check"><small>Next review</small><strong>08:00 AM <em>(sample)</em></strong></div>
+                <div className="next-check"><small>Monitoring window</small><strong>Until 07:00 PM</strong></div>
+                <div className="condition-actions"><button className="button-outline" onClick={() => setView("worker")}><Eye size={14} /> View details</button><button className="button-orange" onClick={() => setMonitoringPaused((value) => !value)}>{monitoringPaused ? "Resume monitoring" : "Ⅱ Pause monitoring"}</button></div>
+              </div>
+            </div>
+            <p className="panel-disclaimer">Illustrative screen values only. This is not an on-site WBGT measurement or a work-clearance decision.</p>
+          </section>
 
-          <div className="dashboard-secondary">
-            <section id="action-center" className="surface-card action-center">
-              <SectionTitle eyebrow="SUPERVISOR WORKFLOW" title="Action center" detail="Close the loop on safety measures." />
-              {selectedAlert ? <>
-                <div className="selected-alert-banner"><div><span className="selected-alert-caption">SELECTED WORKSITE</span><strong>{selectedSite?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</strong><small>{selectedSite?.district || "South India"} · Screening score {selectedAlert.score}</small></div><span className={"risk-tag " + scoreTone(selectedAlert.band)}>{bandLabel(selectedAlert.band)}</span></div>
-                {!selectedAlert.acknowledged ? <button className="acknowledge-button" disabled={!apiReady || busy === "ack"} onClick={acknowledge}>{busy === "ack" ? "Recording..." : <><CheckCircle2 size={15} /> Acknowledge safety review</>}</button> : <div className="acknowledged-line"><CheckCircle2 size={14} /><span>Reviewed by {selectedAlert.acknowledged_by || "supervisor"}</span></div>}
-                <div className="action-items-heading"><strong>Protective checklist</strong><span>{selectedAlert.actions.filter((item) => item.status === "completed").length} / {selectedAlert.actions.length} completed</span></div>
-                <div className="action-items-list">{selectedAlert.actions.map((action) => <div className="action-item" key={action.id}>
-                  <span className={"action-status-icon " + action.status}>{action.status === "completed" ? <Check size={13} /> : action.status === "in_progress" ? <Clock3 size={13} /> : <span />}</span>
-                  <span className="action-item-copy"><strong>{action.title}</strong><small>{action.status.replace("_", " ")}{action.notes ? " · " + action.notes : ""}</small></span>
-                  {action.status !== "completed" && action.status !== "waived" && <button className="mini-complete" disabled={!apiReady || busy === action.id} onClick={() => updateAction(action, "completed")} aria-label={"Complete " + action.title}>{busy === action.id ? "..." : <Check size={14} />}</button>}
-                </div>)}</div>
-                <button className="notify-button" disabled={!apiReady || busy === "notify"} onClick={notifyTeam}><Send size={14} />{busy === "notify" ? "Queueing notification..." : "Queue team notification"}</button>
-              </> : <div className="empty-state">No alerts are available in this workspace.</div>}
-            </section>
+          <section className="panel monitoring-panel">
+            <SectionTitle eyebrow="MONITORING & ALERTS" title="Site monitoring preferences" action={<span className={"status-pill " + (monitoringPaused ? "paused" : "active")}>{monitoringPaused ? "Paused (demo)" : "Monitoring active"}</span>} />
+            <div className="setting-row"><div><strong>Smart alerts (push)</strong><small>Send supervisor alerts when a site requires attention.</small></div><button className={"toggle " + (alertsEnabled ? "on" : "")} aria-label="Toggle smart alerts" aria-pressed={alertsEnabled} onClick={() => setAlertsEnabled((value) => !value)}><i /></button></div>
+            <div className="monitoring-meta">
+              <div><small>Monitoring and alert hours</small><strong>11:00 AM IST – 7:00 PM IST <a>(Custom)</a></strong></div>
+              <div><small>Active days</small><strong>Mon, Tue, Wed, Thu, Fri</strong></div>
+              <div><small>Alert transitions</small><strong className="transition-chips"><i>MEDIUM → HIGH</i><i>HIGH → EXTREME</i></strong></div>
+            </div>
+            <button className="edit-monitoring" onClick={() => setManualCheckOpen((value) => !value)}>{manualCheckOpen ? "Close settings" : "Edit monitoring settings"}</button>
+            {manualCheckOpen && <div className="inline-editor"><strong>Manual review</strong><span>Confirm shade, water access, rest timing and supervisor coverage before the next outdoor work window.</span><button onClick={() => { setStatus("Manual site review noted in this demonstration session."); setManualCheckOpen(false); }}>Record review note</button></div>}
+          </section>
 
-            <section className="readiness-card">
-              <div className="readiness-heading"><span><ShieldCheck size={16} /></span><div><strong>Worksite readiness</strong><small>Across monitored sites</small></div></div>
-              <div className="readiness-number">{alerts.length ? Math.round(alerts.reduce((sum, item) => sum + item.actions.filter((action) => action.status === "completed").length, 0) / Math.max(1, alerts.reduce((sum, item) => sum + item.actions.length, 0)) * 100) : 0}<small>%</small></div>
-              <div className="readiness-track"><i style={{ width: (alerts.length ? alerts.reduce((sum, item) => sum + item.actions.filter((action) => action.status === "completed").length, 0) / Math.max(1, alerts.reduce((sum, item) => sum + item.actions.length, 0)) * 100 : 0) + "%" }} /></div>
-              <p>Share of demonstration checklist items recorded as completed. This is not a safety certification.</p>
-            </section>
-          </div>
+          <section className="panel action-panel">
+            <SectionTitle eyebrow="SITE ACTIONS" title="Manage this site" />
+            <div className="site-actions">
+              <button className="action-primary" onClick={exportReport}><Download size={15} /> Export report</button>
+              <button onClick={() => setView("reports")}><FileText size={15} /> View history</button>
+              <button onClick={() => { setManualCheckOpen(true); document.querySelector(".monitoring-panel")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><ThermometerSun size={15} /> Manual check</button>
+              <button className="archive-action" onClick={() => setArchiveMessage("Archive is disabled in the demonstration workspace. No site data was removed.")}><ClipboardList size={15} /> Archive site</button>
+            </div>
+            {archiveMessage && <p className="inline-notice">{archiveMessage}</p>}
+          </section>
         </div>
 
-        <section className="bottom-ops-grid">
-          <div className="surface-card upcoming-card"><SectionTitle eyebrow="FIELD OPERATIONS" title="Upcoming shifts" detail="Planned outdoor work windows." action={<button className="text-action" onClick={() => setView("shifts")}>Manage shifts <ArrowUpRight size={14} /></button>} />
-            {shifts.slice(0, 3).length ? shifts.slice(0, 3).map((shift) => <div className="upcoming-row" key={shift.id}><span className="shift-date-icon"><CalendarDays size={16} /></span><span className="upcoming-copy"><strong>{sites.find((site) => site.id === shift.worksite_id)?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</strong><small>{formatShiftTime(shift.starts_at)} – {formatTime(shift.ends_at)}</small></span><span className={"shift-status " + shift.status}>{shift.status}</span></div>) : <div className="empty-state">No shifts planned yet.</div>}
+        <aside className="dashboard-secondary">
+          <section className="panel team-panel">
+            <SectionTitle eyebrow="TEAM ASSIGNMENT" title="Site team" action={<button className="text-button" onClick={() => setView("people")}>View all</button>} />
+            <div className="team-summary"><div className="team-summary-icon"><Users size={21} /></div><div><strong>Field response team</strong><small>{selectedSite?.worker_count || 28} workers · {selectedSite?.work_type || "outdoor"} operations</small></div></div>
+            <div className="team-lead"><span className="team-avatar purple">BL</span><span><strong>Brett Lauble</strong><small>Site supervisor</small></span><span className="team-presence">Active</span></div>
+            <div className="team-lead"><span className="team-avatar teal">TB</span><span><strong>Tater Bug</strong><small>Safety lead</small></span><button className="call-button" aria-label="Contact safety lead"><Phone size={13} /></button></div>
+            <div className="team-lead"><span className="team-avatar coral">AO</span><span><strong>Angie O'Bryan</strong><small>Team coordinator</small></span><span className="team-presence">Active</span></div>
+            <button className="send-group" onClick={() => void notifyTeam()} disabled={!apiReady || busy === "notify"}><Send size={14} /> {busy === "notify" ? "Queueing..." : "Send group alert"}</button>
+          </section>
+
+          <section className="panel alerts-panel">
+            <SectionTitle eyebrow="RECENT ALERTS" title="Activity feed" action={<span className="alert-counter">{totals.unacknowledged} new</span>} />
+            <div className="alert-feed">
+              {alerts.slice(0, 3).map((alert) => {
+                const site = sites.find((item) => item.id === alert.site_id);
+                return <button key={alert.id} className="alert-entry" onClick={() => { setSelected(alert.id); setView("sites"); }}>
+                  <i className={"alert-feed-dot " + scoreTone(alert.band)} />
+                  <span><b>{bandLabel(alert.band).toUpperCase()}</b><small>{site?.name?.replace(" Demonstration Worksite", "") || "Worksite"} · {openActions(alert)} open actions</small></span>
+                  <ChevronRight size={14} />
+                </button>;
+              })}
+            </div>
+          </section>
+          <section className="system-status"><span className="status-check"><Check size={15} /></span><div><strong>System overview</strong><small>{apiReady ? "API connected" : "Demonstration mode"} · {sites.length} monitored sites</small></div><button onClick={() => void loadWorkspace()} aria-label="Refresh system"><RefreshCw size={14} /></button></section>
+        </aside>
+
+        <aside className="phone-preview" aria-label="Mobile monitoring preview">
+          <div className="phone-shell">
+            <div className="phone-notch" />
+            <div className="phone-status"><span>3:27 ◒</span><span>▮▮▮  ◉  69</span></div>
+            <div className="phone-brand"><span className="phone-brand-mark"><ThermometerSun size={20} /></span><strong>HEATSAFE</strong><small>Heat Risk Monitoring System</small></div>
+            <div className="phone-content">
+              <div className="phone-section-heading"><span className="phone-temp"><Thermometer size={15} /></span><strong>Active Monitoring</strong><a>View All →</a></div>
+              <div className="phone-live"><i /> LEVEL 42 <span>5 Sessions Live</span></div>
+              <div className="phone-site-card"><div className="phone-card-top"><strong>{siteName}</strong><span className="phone-low">ACTIVE</span></div><small>{selectedSite?.district || "Chittoor"}, Andhra Pradesh</small><div className="phone-line"><span>Current screening</span><b>76.5°F</b></div><div className="phone-line"><span>Last checked</span><b>Today · demo</b></div><div className="phone-line"><span>Next check</span><b>08:00 AM</b></div><button onClick={() => setView("worker")}>View heat details</button></div>
+              <div className="phone-dots"><i /><i /><i /><i /></div>
+              <div className="phone-section-heading"><span className="phone-chart-icon"><Activity size={15} /></span><strong>System Overview</strong></div>
+              <div className="phone-kpis"><div><MapPin size={15} /><b>{sites.length}</b><small>Sites</small></div><div><Users size={15} /><b>5</b><small>Teams</small></div><div><UserRound size={15} /><b>{totals.workers}</b><small>Workers</small></div><div><Bell size={15} /><b>{totals.unacknowledged}</b><small>Alerts</small></div></div>
+              <div className="phone-quick"><ZapIcon /> Quick Actions</div>
+            </div>
+            <div className="phone-home" />
           </div>
-          <div className="insight-card"><div className="insight-icon"><Gauge size={18} /></div><div className="section-eyebrow">OPERATIONAL PRINCIPLE</div><h3>Warnings are only useful when teams can act on them.</h3><p>Record the review, confirm the protective measure and keep workers informed in a language they understand.</p><button onClick={() => setView("worker")}>See worker experience <ArrowUpRight size={14} /></button></div>
-        </section>
-        <div className="page-footnote"><span className="footnote-dot" />{status} <span>·</span> Demo records reset when the API restarts. Forecasts are not WBGT readings.</div>
-      </div>}
+        </aside>
+      </div>
+      <div className="dashboard-footnote"><span><i /> DEMO ENVIRONMENT</span><p>{status}. Screening scores are not WBGT readings and must not be used as a stand-alone safety clearance.</p></div>
+    </main>}
 
-      {view === "worker" && <div className="page-content worker-page">
-        <div className="page-heading-row"><div><div className="overline">WORKER EXPERIENCE <span className="overline-dot" /> {language.toUpperCase()}</div><h1>Your safety comes <span>first.</span></h1><p className="page-subtitle">Simple, practical guidance for people working outdoors.</p></div><span className="connection-pill connected"><span /> {language === "te" ? "తెలుగు సహాయం" : language === "hi" ? "हिन्दी सहायता" : "Worker-first guidance"}</span></div>
-        <section className="worker-feature">
-          <div className="worker-feature-copy"><div className="hero-kicker"><span className="live-dot" /> PERSONAL HEAT-SAFETY BRIEFING</div><h2>Know the conditions.<br /><em>Take the right action.</em></h2><p>{guidance}</p><div className="worker-alert-note"><ShieldAlert size={16} /><span>This screening score is not a medical assessment or permission to continue working. Follow your worksite safety procedure.</span></div></div>
-          <div className="worker-feature-score"><div className={"worker-score-ring " + scoreTone(selectedAlert?.band || "routine")} style={{ "--score": (selectedAlert?.score ?? 0) + "%" } as React.CSSProperties}><div><strong>{selectedAlert?.score ?? "—"}</strong><small>attention score</small></div></div><span className={"risk-tag " + scoreTone(selectedAlert?.band || "routine")}>{bandLabel(selectedAlert?.band || "routine")}</span><small>{selectedSite?.name?.replace(" Demonstration Worksite", "") || "Select a worksite"}</small></div>
-        </section>
-        <div className="worker-select-row"><label><span>YOUR WORKSITE</span><select className="form-select" value={selected} onChange={(event) => setSelected(event.target.value)}>{alerts.map((alert) => <option key={alert.id} value={alert.id}>{sites.find((site) => site.id === alert.site_id)?.name || alert.site_id}</option>)}</select></label><div className="worker-weather-chip"><CloudSun size={17} /><span><small>Forecast temperature</small><strong>{topHour?.temperature_c != null ? topHour.temperature_c + "°C" : "—"}</strong></span><i /></div></div>
-        <SectionTitle eyebrow="SIMPLE STEPS · EVERY SHIFT" title="What you can do right now" detail="Your supervisor is responsible for safe work arrangements. You can always report concerns." />
-        <div className="worker-guidance-grid">
-          <article className="guidance-card"><span className="guidance-symbol water"><Droplets size={20} /></span><div className="guidance-index">01 / HYDRATION</div><h3>Keep water close.</h3><p>{copy.water}</p></article>
-          <article className="guidance-card"><span className="guidance-symbol shade"><Sun size={20} /></span><div className="guidance-index">02 / RECOVERY</div><h3>Use shade and breaks.</h3><p>{copy.shade}</p></article>
-          <article className="guidance-card"><span className="guidance-symbol workload"><Activity size={20} /></span><div className="guidance-index">03 / WORKLOAD</div><h3>Listen to your body.</h3><p>{copy.workload}</p></article>
-          <article className="guidance-card urgent"><span className="guidance-symbol urgent"><AlertTriangle size={20} /></span><div className="guidance-index">04 / GET HELP</div><h3>Feeling unwell?</h3><p>{copy.symptoms}</p></article>
+    {view === "worker" && <main className="worker-page">
+      <div className="page-toolbar"><div><span className="eyebrow">WORKER MOBILE EXPERIENCE</span><h1>Heat stress details</h1><p>Personal heat exposure guidance and work / rest recommendations.</p></div><span className="demo-chip">DEMO SCREEN</span></div>
+      <section className="worker-risk-scene">
+        <div className="scene-rings"><i /><i /><i /></div>
+        <div className="worker-phone-device">
+          <div className="worker-notch" />
+          <div className="worker-phone-top"><span>3:26</span><span>▮▮▮ ◉ 83</span></div>
+          <div className="worker-app-title"><span><ThermometerSun size={16} /></span><strong>Heat Stress Details</strong><X size={16} /></div>
+          <div className="worker-phone-content">
+            <div className="worker-risk-chip">HIGH RISK</div>
+            <div className="worker-temp-title">Current heat conditions</div>
+            <div className="worker-score-display">87.6<sup>°F</sup></div>
+            <small>Adjusted heat index · sample value</small>
+            <div className="phone-actual-row"><span>Actual</span><strong>85.8°F</strong></div>
+            <div className="phone-risk-meter"><div className="risk-meter-label"><span>Risk level</span><b>Very high</b></div><div className="meter-gradient"><i /></div><small>Short work intervals only. Increased supervision and cooling measures needed.</small></div>
+            <div className="worker-cycle-phone"><small>Recommended work / rest cycle</small><div><strong>45m work</strong><strong>15m rest</strong></div></div>
+            <div className="worker-phone-footer">FOLLOW SITE SAFETY PROCEDURES</div>
+          </div>
         </div>
-        <section className="worker-emergency"><span className="emergency-icon"><ShieldAlert size={19} /></span><div><strong>Serious symptoms need urgent help.</strong><p>Confusion, collapse, fainting or seizures require immediate emergency response and urgent medical attention. Do not wait for an app alert.</p></div><span className="emergency-label">STOP · TELL SOMEONE · GET HELP</span></section>
-      </div>}
+        <div className="worker-chart-area">
+          <span className="chart-risk-badge">High Risk</span>
+          <svg viewBox="0 0 620 390" preserveAspectRatio="none" role="img" aria-label="Illustrative heat-risk curve rising into a high-risk zone">
+            <defs><linearGradient id="heatArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#efb456" stopOpacity=".76"/><stop offset="100%" stopColor="#9ed76c" stopOpacity=".83"/></linearGradient><linearGradient id="heatLine" x1="0" x2="1"><stop offset="0%" stopColor="#d5ec61"/><stop offset="48%" stopColor="#eab84f"/><stop offset="100%" stopColor="#f27e6b"/></linearGradient></defs>
+            <path d="M0 330 C90 300 105 236 174 180 C238 128 282 64 350 75 C440 90 502 158 620 188 L620 390 L0 390Z" fill="url(#heatArea)" opacity=".9"/>
+            <path d="M0 330 C90 300 105 236 174 180 C238 128 282 64 350 75 C440 90 502 158 620 188" fill="none" stroke="url(#heatLine)" strokeWidth="5"/>
+            <path d="M220 20 V390" stroke="#f3f5f7" strokeWidth="2" opacity=".8"/><circle cx="220" cy="157" r="9" fill="#f7f8f4" stroke="#dce7e7" strokeWidth="4"/>
+          </svg>
+          <div className="chart-reading-card"><div><span>Adjusted</span><strong>87.6°F</strong><small>Actual: 85.8°</small></div><div className="cycle-control"><span><Clock3 size={14} /> Work / Rest Cycle</span><div><b>45m</b><b>15m</b></div></div></div>
+          <div className="chart-explainer"><span><AlertTriangle size={15} /> Work-rest guidance</span><p>Take planned cooling breaks, drink water regularly and stay in contact with your supervisor. This visual is illustrative, not a measured WBGT curve.</p></div>
+        </div>
+      </section>
+      <section className="worker-actions-grid">
+        <article><span className="guidance-icon water"><Droplets size={19} /></span><strong>Hydrate regularly</strong><p>{copy.water}</p></article>
+        <article><span className="guidance-icon shade"><Sun size={19} /></span><strong>Use recovery shade</strong><p>{copy.shade}</p></article>
+        <article><span className="guidance-icon body"><HeartPulse size={19} /></span><strong>Know the warning signs</strong><p>{copy.symptoms}</p></article>
+      </section>
+      <div className="worker-language"><span>Guidance language</span><select value={language} onChange={(event) => setLanguage(event.target.value as Language)}><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select></div>
+    </main>}
 
-      {view === "shifts" && <div className="page-content">
-        <div className="page-heading-row"><div><div className="overline">FIELD OPERATIONS <span className="overline-dot" /> SHIFT MANAGEMENT</div><h1>Plan work around <span>the conditions.</span></h1><p className="page-subtitle">Create and review outdoor work windows with the task context attached.</p></div><button className="button button-primary" onClick={() => setShiftFormOpen((value) => !value)}><Plus size={16} /> Plan a shift</button></div>
-        {shiftFormOpen && <section className="surface-card shift-form-card"><div className="shift-form-heading"><div><div className="section-eyebrow">NEW WORK WINDOW</div><h2>Create a shift plan</h2><p>Times are converted to UTC before they are sent to the API.</p></div><button className="close-button" onClick={() => setShiftFormOpen(false)} aria-label="Close shift form"><X size={17} /></button></div>
-          <form className="shift-form" onSubmit={createShift}>
-            <label className="field-span"><span>Worksite</span><select className="form-select" value={shiftDraft.worksite_id} onChange={(event) => setShiftDraft((draft) => ({ ...draft, worksite_id: event.target.value }))}>{sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
-            <label><span>Starts</span><input className="form-input" type="datetime-local" required value={shiftDraft.starts_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, starts_at: event.target.value }))} /></label>
-            <label><span>Ends</span><input className="form-input" type="datetime-local" required value={shiftDraft.ends_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, ends_at: event.target.value }))} /></label>
-            <label><span>Workload</span><select className="form-select" value={shiftDraft.workload} onChange={(event) => setShiftDraft((draft) => ({ ...draft, workload: event.target.value }))}><option value="light">Light</option><option value="moderate">Moderate</option><option value="heavy">Heavy</option></select></label>
-            <label><span>Sun exposure</span><select className="form-select" value={shiftDraft.solar_exposure} onChange={(event) => setShiftDraft((draft) => ({ ...draft, solar_exposure: event.target.value }))}><option value="shade">Shade</option><option value="mixed">Mixed</option><option value="direct_sun">Direct sun</option></select></label>
-            <label className="field-span"><span>Team / shift note</span><input className="form-input" placeholder="e.g. Morning harvest team" value={shiftDraft.note} onChange={(event) => setShiftDraft((draft) => ({ ...draft, note: event.target.value }))} /></label>
-            <div className="shift-form-actions"><span>Demo mode · changes reset when the API restarts.</span><button className="button button-primary" type="submit" disabled={!apiReady || busy === "shift"}>{busy === "shift" ? "Saving shift..." : <><Plus size={15} /> Create shift</>}</button></div>
-          </form>
-        </section>}
-        <section className="surface-card all-shifts-card"><SectionTitle eyebrow="SCHEDULE" title="Planned work windows" detail={shifts.length + " shifts in the demonstration planner"} /><div className="shift-table-head"><span>WORKSITE / TEAM</span><span>STARTS</span><span>ENDS</span><span>WORKLOAD</span><span>STATUS</span></div>
-          {shifts.length ? shifts.map((shift) => <div className="shift-table-row" key={shift.id}><div className="shift-site-cell"><span className="shift-date-icon"><CalendarDays size={16} /></span><span><strong>{sites.find((site) => site.id === shift.worksite_id)?.name?.replace(" Demonstration Worksite", "") || shift.worksite_id}</strong><small>{shift.note || "Outdoor team"}</small></span></div><span>{formatShiftTime(shift.starts_at)}</span><span>{formatShiftTime(shift.ends_at)}</span><span className="workload-cell">{shift.workload}<small>{shift.solar_exposure.replace("_", " ")}</small></span><span className={"shift-status " + shift.status}>{shift.status}</span></div>) : <div className="empty-state">No shifts planned yet. Add a work window to start coordinating the team.</div>}
-        </section>
-        <div className="page-footnote"><span className="footnote-dot" />Shift records are in-memory demonstration data. Configure authenticated database persistence before operational use.</div>
-      </div>}
-    </main>
+    {view === "schedule" && <main className="schedule-page">
+      <aside className="schedule-sidebar">
+        <div className="schedule-brand"><span><Users size={18} /></span><strong>Field Hub</strong><button aria-label="Collapse menu">«</button></div>
+        <label className="schedule-search"><Search size={14} /><input placeholder="Global Search" value={assignedSearch} onChange={(event) => setAssignedSearch(event.target.value)} /></label>
+        <div className="schedule-nav-label">WORKSPACE</div>
+        <button onClick={() => setView("dashboard")}><Activity size={15} /> Dashboard</button>
+        <button className="selected"><CalendarDays size={15} /> Schedule</button>
+        <button onClick={() => setView("people")}><Users size={15} /> Employees</button>
+        <button onClick={() => setView("reports")}><FileBarChart size={15} /> Reports</button>
+        <div className="schedule-nav-label">SAFETY</div>
+        <button onClick={() => setView("sites")}><MapPin size={15} /> Worksites</button>
+        <button onClick={() => setView("worker")}><ShieldCheck size={15} /> Worker guidance</button>
+        <div className="schedule-spacer" />
+        <button><Settings size={15} /> Settings</button>
+        <div className="schedule-profile"><span>HS</span><div><b>HeatSafe Admin</b><small>Operations workspace</small></div><ChevronDown size={13} /></div>
+      </aside>
+      <section className="schedule-main">
+        <div className="schedule-heading"><div><span className="eyebrow">FIELD OPERATIONS</span><h1>Schedule</h1><p>Assign workers to shifts and coordinate work windows.</p></div><button className="button-orange" onClick={() => setShiftFormOpen((value) => !value)}><Plus size={15} /> Add shift</button></div>
+        <div className="schedule-toolbar"><label className="schedule-search main-search"><Search size={15} /><input placeholder="Search people or roles" value={assignedSearch} onChange={(event) => setAssignedSearch(event.target.value)} /></label><button className="filter-button"><Filter size={14} /> Filters</button><div className="date-switch"><button onClick={() => setWeekOffset((value) => value - 1)} aria-label="Previous week"><ChevronLeft size={16} /></button><span>{scheduleDays[0].label} – {scheduleDays[3].label}, 2026 <CalendarDays size={13} /></span><button onClick={() => setWeekOffset((value) => value + 1)} aria-label="Next week"><ChevronRight size={16} /></button></div><button className="publish-button" onClick={() => setStatus("Schedule draft reviewed. Publishing is disabled in this demo.")}>Publish</button></div>
+        {shiftFormOpen && <section className="panel shift-create-panel"><div className="shift-form-heading"><div><strong>Create an outdoor shift</strong><small>Attach worksite, exposure and workload context.</small></div><button className="icon-soft" onClick={() => setShiftFormOpen(false)} aria-label="Close shift form"><X size={16} /></button></div><form className="shift-form" onSubmit={createShift}>
+          <label>Worksite<select className="form-select" value={shiftDraft.worksite_id} onChange={(event) => setShiftDraft((draft) => ({ ...draft, worksite_id: event.target.value }))}>{sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
+          <label>Starts<input className="form-input" type="datetime-local" required value={shiftDraft.starts_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, starts_at: event.target.value }))} /></label>
+          <label>Ends<input className="form-input" type="datetime-local" required value={shiftDraft.ends_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, ends_at: event.target.value }))} /></label>
+          <label>Workload<select className="form-select" value={shiftDraft.workload} onChange={(event) => setShiftDraft((draft) => ({ ...draft, workload: event.target.value }))}><option value="light">Light</option><option value="moderate">Moderate</option><option value="heavy">Heavy</option></select></label>
+          <label>Sun exposure<select className="form-select" value={shiftDraft.solar_exposure} onChange={(event) => setShiftDraft((draft) => ({ ...draft, solar_exposure: event.target.value }))}><option value="shade">Shade</option><option value="mixed">Mixed</option><option value="direct_sun">Direct sun</option></select></label>
+          <label>Team note<input className="form-input" placeholder="Morning field team" value={shiftDraft.note} onChange={(event) => setShiftDraft((draft) => ({ ...draft, note: event.target.value }))} /></label>
+          <button className="button-orange" type="submit" disabled={!apiReady || busy === "shift"}>{busy === "shift" ? "Saving..." : "Create shift"}</button>
+        </form></section>}
+        <div className="roster-board">
+          <div className="roster-header"><div>POSITION & SHIFT</div>{scheduleDays.map((day) => <div key={day.key}><span>{day.weekday}</span><b>{day.label}</b></div>)}</div>
+          {[
+            { role: "Field engineer", shift: "Morning", hours: "8 AM – 3 PM", tone: "morning" },
+            { role: "Field engineer", shift: "Evening", hours: "3 PM – 10 PM", tone: "evening" },
+            { role: "Machine operator", shift: "Morning", hours: "8 AM – 3 PM", tone: "morning" },
+            { role: "Machine operator", shift: "Special", hours: "6 PM – 10 PM", tone: "special" }
+          ].map((row, rowIndex) => <div className="roster-row" key={row.role + row.shift}>
+            <div className="roster-role"><strong>{row.role}</strong><small>{row.shift}</small><span className={"shift-color " + row.tone} /> <em>{row.hours}</em></div>
+            {scheduleDays.map((day, dayIndex) => {
+              const slot = rowIndex + "-" + day.key;
+              const names = scheduleAssignments[slot] || (rowIndex === 0 && dayIndex < 2 ? ["A. Gellongin", "O. Reihswaher"] : rowIndex === 1 && dayIndex !== 3 ? ["L. Zihn"] : rowIndex === 2 ? ["L. Alexander", "A. McCoy", "R. Richards", "D. Russell", "E. Pena"] : rowIndex === 3 && dayIndex === 0 ? ["K. Charles"] : []);
+              const shown = assignedSearch ? names.filter((name) => name.toLowerCase().includes(assignedSearch.toLowerCase())) : names;
+              return <div className="roster-day" key={slot}><div className="roster-assignees">{shown.map((name, index) => <span className="assignee-chip" key={name}><i className={"person-avatar tone-" + ((index + dayIndex) % 5)}>{name.split(" ").map(part => part[0]).join("").slice(0,2)}</i>{name}</span>)}</div><button className="add-assignee" onClick={() => addSchedulePerson(slot)} aria-label={"Add person to " + row.role + " " + row.shift + " on " + day.label}><Plus size={16} /></button></div>;
+            })}
+          </div>)}
+        </div>
+        <div className="schedule-legend"><span><i className="shift-color morning" /> Morning · 8 AM – 3 PM</span><span><i className="shift-color evening" /> Evening · 3 PM – 10 PM</span><span><i className="shift-color special" /> Special · 6 PM – 10 PM</span></div>
+        <div className="schedule-notice"><ShieldAlert size={15} /> Confirm on-site readings and supervisor approval before publishing outdoor work schedules.</div>
+      </section>
+    </main>}
+
+    {view === "sites" && <main className="standard-page">
+      <div className="page-toolbar"><div><span className="eyebrow">MONITORING NETWORK</span><h1>Worksites</h1><p>Review site conditions, risk screening and assigned actions.</p></div><button className="button-orange" onClick={() => setView("schedule")}><CalendarDays size={15} /> Plan shifts</button></div>
+      <div className="site-card-grid">{alerts.map((alert) => { const site = sites.find((item) => item.id === alert.site_id); return <button className={"site-detail-card " + (selected === alert.id ? "selected" : "")} key={alert.id} onClick={() => setSelected(alert.id)}>
+        <div className="site-card-top"><span className="site-card-icon"><Building2 size={19} /></span><span className={"risk-tag " + scoreTone(alert.band)}>{bandLabel(alert.band)}</span></div><h2>{site?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</h2><p><MapPin size={13} /> {site?.district || "India"} district · {site?.work_type || "outdoor"}</p><div className="site-card-stats"><div><small>Workers</small><b>{site?.worker_count || 0}</b></div><div><small>Screening score</small><b>{alert.score}/100</b></div><div><small>Open actions</small><b>{openActions(alert)}</b></div></div><span className="site-card-link" onClick={() => setView("dashboard")}>View site dashboard <ArrowUpRight size={14} /></span>
+      </button>; })}</div>
+      <div className="page-note">Screening scores are prototype indicators, not on-site WBGT readings or medical work-clearance decisions.</div>
+    </main>}
+
+    {view === "people" && <main className="standard-page">
+      <div className="page-toolbar"><div><span className="eyebrow">WORKFORCE</span><h1>People & teams</h1><p>Supervisor contacts and illustrative team assignments.</p></div><span className="demo-chip">DEMO DIRECTORY</span></div>
+      <section className="panel people-overview"><MetricCard icon={<Users size={19} />} label="People across demo sites" value={totals.workers} detail="Illustrative worker count" /><MetricCard icon={<ShieldCheck size={19} />} label="Safety leads" value="3" detail="Assigned to pilot teams" /><MetricCard icon={<Bell size={19} />} label="Pending reviews" value={totals.unacknowledged} detail="Supervisor acknowledgement" /></section>
+      <section className="panel people-table"><SectionTitle eyebrow="TEAM DIRECTORY" title="Site response contacts" detail="Sample names used for interface demonstration." /><div className="people-list">{roster.map((person) => <div className="people-row" key={person.name}><span className={"team-avatar " + person.color}>{person.initials}</span><span><b>{person.name}</b><small>{person.role}</small></span><small>{person.phone}</small><span className="team-presence">Active</span><button className="icon-soft" aria-label={"Contact " + person.name}><Phone size={15} /></button></div>)}</div></section>
+    </main>}
+
+    {view === "reports" && <main className="standard-page">
+      <div className="page-toolbar"><div><span className="eyebrow">INSIGHTS & EXPORTS</span><h1>Reports</h1><p>Summary of current demonstration screening and protective actions.</p></div><button className="button-orange" onClick={exportReport}><Download size={15} /> Export CSV</button></div>
+      <div className="report-kpis"><MetricCard icon={<MapPin size={19} />} label="Monitored sites" value={sites.length} detail="Current demo network" /><MetricCard icon={<AlertTriangle size={19} />} label="High attention" value={totals.critical} detail="Requires supervisor review" /><MetricCard icon={<ClipboardList size={19} />} label="Open actions" value={totals.open} detail="Not yet closed" /><MetricCard icon={<Users size={19} />} label="People represented" value={totals.workers} detail="Illustrative count" /></div>
+      <section className="panel report-chart-panel"><SectionTitle eyebrow="RISK SCREENING" title="Site screening comparison" detail="Demonstration scores by worksite · not WBGT." /><div className="report-bars">{alerts.map((alert) => <div className="report-bar-row" key={alert.id}><span>{sites.find((site) => site.id === alert.site_id)?.name?.replace(" Demonstration Worksite","") || alert.site_id}</span><div><i className={scoreTone(alert.band)} style={{ width: alert.score + "%" }} /></div><b>{alert.score}</b></div>)}</div></section>
+      <section className="panel report-actions"><SectionTitle eyebrow="ACTION LEDGER" title="Protective action status" />{alerts.map((alert) => <div className="report-action-row" key={alert.id}><span>{sites.find((site) => site.id === alert.site_id)?.name?.replace(" Demonstration Worksite","") || alert.site_id}</span><strong>{alert.actions.filter((a) => a.status === "completed").length} complete</strong><small>{openActions(alert)} open</small></div>)}</section>
+    </main>}
+
+    {view === "learning" && <main className="standard-page">
+      <div className="page-toolbar"><div><span className="eyebrow">FIELD LEARNING</span><h1>Heat-safety learning</h1><p>Short, practical reminders for workers and supervisors.</p></div><span className="demo-chip">FIELD GUIDE</span></div>
+      <div className="learning-grid"><article><span className="learning-icon aqua"><Droplets size={21} /></span><small>01 · HYDRATION</small><h2>Water, before thirst</h2><p>Keep cool drinking water close to the work area. Make regular hydration easy and accessible throughout the shift.</p></article><article><span className="learning-icon lime"><Sun size={21} /></span><small>02 · SHADE & REST</small><h2>Plan recovery breaks</h2><p>Identify shaded or cooled recovery spaces before work begins and make rest cycles part of the plan.</p></article><article><span className="learning-icon orange"><Activity size={21} /></span><small>03 · WORKLOAD</small><h2>Adjust strenuous tasks</h2><p>Review task timing, exposure and workload. Supervisors should respond to changing conditions and worker concerns.</p></article><article><span className="learning-icon rose"><HeartPulse size={21} /></span><small>04 · WARNING SIGNS</small><h2>Stop and get help</h2><p>Confusion, collapse, fainting or seizures require immediate emergency response and urgent medical attention.</p></article></div>
+      <section className="learning-callout"><ShieldAlert size={19} /><div><strong>Important safety note</strong><p>Weather forecasts and prototype scores do not replace on-site WBGT measurement, medical advice or a site-specific heat illness prevention plan.</p></div></section>
+    </main>}
+
+    <footer className="app-footer"><span>© 2026 HeatSafe India · Field heat-risk monitoring</span><span>DEMO DATA · NOT AN ON-SITE WBGT MEASUREMENT</span></footer>
   </div>;
+}
+
+function ZapIcon() {
+  return <span className="zap-mark">ϟ</span>;
 }
