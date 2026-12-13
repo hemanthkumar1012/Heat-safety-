@@ -447,3 +447,187 @@ a{color:inherit;text-decoration:none}
 }
 
 @media(max-width:760px){.sidebar>.nav-group~.nav-group{display:none}}
+
+
+/* Final visual polish: stronger hierarchy, more legible data and clear demo context */
+:root{
+  --shadow:0 12px 36px rgba(26,53,36,.065);
+  --shadow-lg:0 24px 72px rgba(22,51,34,.14);
+}
+::selection{background:#dceecb;color:#183b29}
+.nav-link{font-size:12px}
+.nav-heading{font-size:10px}
+.workspace-copy strong{font-size:12px}
+.workspace-copy span{font-size:10px}
+.sidebar-safety-card p{font-size:11px}
+.profile-copy strong{font-size:11px}
+.profile-copy span{font-size:10px}
+.breadcrumb{font-size:12px}
+.date-stamp{font-size:11px}
+.language-select{font-size:10px}
+.language-select select{font-size:11px}
+.page-content{padding-top:33px}
+.overline{font-size:10px}
+.page-heading-row h1{font-size:clamp(27px,2.6vw,35px)}
+.page-subtitle{font-size:12px}
+.connection-pill{font-size:10px;padding:8px 11px}
+.button{font-size:11px;min-height:39px;padding:0 15px}
+.hero-panel{min-height:258px;padding:31px 34px}
+.hero-content h2{font-size:clamp(30px,3.1vw,42px)}
+.hero-content p{font-size:12px;max-width:560px}
+.hero-kicker{font-size:9px}
+.hero-pills span{font-size:10px;padding:8px 11px}
+.hero-risk-card{padding:19px 20px}
+.hero-risk-top{font-size:9px}
+.risk-live-indicator{font-size:9px}
+.risk-live-indicator.demo-indicator{color:#f4dfad}
+.risk-live-indicator.demo-indicator i{background:#e8c16e}
+.gauge-copy>strong{font-size:15px}
+.gauge-copy>small{font-size:10px}
+.hero-risk-foot{font-size:10px}
+.metrics-grid{gap:14px;margin:19px 0 25px}
+.metric-card{padding:17px 18px}
+.metric-label{font-size:11px}
+.metric-value{font-size:28px;margin:8px 0 5px}
+.metric-detail{font-size:9px}
+.trend{font-size:9px}
+.surface-card{box-shadow:0 8px 28px rgba(29,55,39,.055)}
+.surface-card:hover{box-shadow:0 13px 34px rgba(29,55,39,.075)}
+.worksite-card,.forecast-card,.action-center,.upcoming-card{padding:21px 21px 17px}
+.section-title h2{font-size:16px}
+.section-title p{font-size:10px}
+.section-eyebrow{font-size:9px}
+.text-action{font-size:10px}
+.worksite-row{padding:14px 6px;grid-template-columns:39px minmax(110px,1fr) minmax(76px,.56fr) 82px 17px;gap:12px}
+.worksite-type-icon{width:36px;height:36px}
+.worksite-main strong{font-size:12px}
+.worksite-main small{font-size:9px}
+.worksite-progress-label{font-size:9px}
+.worksite-score strong{font-size:18px}
+.worksite-score small{font-size:8px}
+.worksite-card-footer>span{font-size:9px}
+.worksite-card-footer small{font-size:8px}
+.forecast-source{font-size:9px;padding:7px 10px}
+.forecast-chart{height:190px}
+.chart-y-labels{font-size:8px}
+.chart-column>span{font-size:8px}
+.forecast-empty strong{font-size:12px}
+.forecast-empty span{font-size:10px}
+.forecast-summary{gap:10px;padding:14px 0}
+.forecast-summary small{font-size:8px}
+.forecast-summary strong{font-size:11px}
+.forecast-disclaimer{font-size:9px}
+.selected-alert-banner{padding:14px 13px}
+.selected-alert-caption{font-size:8px}
+.selected-alert-banner strong{font-size:13px}
+.selected-alert-banner small{font-size:9px}
+.acknowledge-button{font-size:10px;padding:11px 13px}
+.acknowledged-line{font-size:9px}
+.action-items-heading strong{font-size:11px}
+.action-items-heading span{font-size:9px}
+.action-item{gap:10px;padding:12px 0}
+.action-item-copy strong{font-size:10px}
+.action-item-copy small{font-size:8.5px}
+.mini-complete{width:27px;height:27px}
+.notify-button{font-size:10px;padding:10px 12px}
+.readiness-card{padding:19px 20px}
+.readiness-heading strong{font-size:11px}
+.readiness-heading small{font-size:9px}
+.readiness-card p{font-size:9px}
+.empty-state{font-size:10px}
+.upcoming-row{padding:13px 2px}
+.upcoming-copy strong{font-size:11px}
+.upcoming-copy small{font-size:9px}
+.shift-status{font-size:8px}
+.insight-card{padding:21px}
+.insight-card h3{font-size:18px}
+.insight-card p{font-size:10px}
+.insight-card button{font-size:10px}
+.page-footnote{font-size:9px}
+.worker-feature{padding:32px 34px}
+.worker-feature h2{font-size:35px}
+.worker-feature-copy>p{font-size:12px}
+.worker-alert-note{font-size:9px}
+.worker-score-ring{--score:0%;background:conic-gradient(#d9eea6 var(--score),#ffffff24 0)}
+.worker-score-ring.hot{background:conic-gradient(#e69c8d var(--score),#ffffff24 0)}
+.worker-score-ring.warm{background:conic-gradient(#efd18a var(--score),#ffffff24 0)}
+.worker-score-ring.cool{background:conic-gradient(#d9eea6 var(--score),#ffffff24 0)}
+.worker-score-ring small{font-size:9px}
+.worker-feature-score>small{font-size:10px}
+.worker-select-row>label>span,.shift-form label>span{font-size:9px}
+.form-select,.form-input{font-size:11px;min-height:42px}
+.worker-weather-chip small{font-size:8px}
+.worker-weather-chip strong{font-size:14px}
+.worker-page>.section-title{margin:26px 0 15px}
+.guidance-card{padding:19px 18px}
+.guidance-index{font-size:8px}
+.guidance-card h3{font-size:14px}
+.guidance-card p{font-size:10px;line-height:1.7}
+.worker-emergency{padding:17px 19px}
+.worker-emergency strong{font-size:12px}
+.worker-emergency p{font-size:9px}
+.emergency-label{font-size:8px}
+.shift-form-card,.all-shifts-card{padding:23px}
+.shift-form-heading h2{font-size:18px}
+.shift-form-heading p{font-size:10px}
+.shift-form label>span{font-size:9px}
+.shift-form-actions>span{font-size:9px}
+.shift-table-head{font-size:8px}
+.shift-table-row{font-size:10px}
+.shift-site-cell strong{font-size:10px}
+.shift-site-cell small{font-size:9px}
+.workload-cell small{font-size:8px}
+
+/* Calm interaction states */
+.worksite-row,.guidance-card,.metric-card,.mini-complete,.notify-button,.acknowledge-button{transition:all .2s ease}
+.worksite-row:focus-visible{outline:3px solid #b9d9b9;outline-offset:-3px}
+.guidance-card{transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease}
+.guidance-card:hover{transform:translateY(-3px);box-shadow:0 13px 30px rgba(29,55,39,.08);border-color:#d7e5d5}
+button:disabled{cursor:not-allowed}
+@media(max-width:1240px){
+  .worksite-row{grid-template-columns:36px minmax(95px,1fr) minmax(70px,.5fr) 75px 14px;gap:9px}
+}
+@media(max-width:1020px){
+  .sidebar{padding-left:10px;padding-right:10px}
+  .nav-link{font-size:11px}
+}
+@media(max-width:760px){
+  .page-content{padding:23px 15px 30px}
+  .page-heading-row h1{font-size:26px}
+  .page-subtitle{font-size:11px}
+  .hero-panel{padding:23px 20px}
+  .hero-content h2{font-size:30px}
+  .hero-content p{font-size:11px}
+  .hero-kicker{font-size:8px}
+  .hero-risk-top{font-size:8px}
+  .metric-label{font-size:10px}
+  .metric-detail{font-size:8.5px}
+  .section-title h2{font-size:15px}
+  .section-title p{font-size:9px}
+  .worksite-main strong{font-size:10px}
+  .worksite-main small{font-size:8px}
+  .worksite-score small{font-size:7px}
+  .chart-y-labels{font-size:7px}
+  .chart-column>span{font-size:7px}
+  .forecast-summary small{font-size:8px}
+  .forecast-summary strong{font-size:10px}
+  .worker-feature{padding:23px 20px}
+  .worker-feature h2{font-size:29px}
+  .worker-feature-copy>p{font-size:11px}
+  .worker-alert-note{font-size:8.5px}
+  .guidance-card h3{font-size:12px}
+  .guidance-card p{font-size:9px}
+  .worker-emergency strong{font-size:11px}
+  .worker-emergency p{font-size:8.5px}
+  .shift-table-row{font-size:9px}
+  .shift-form-actions>span{font-size:8.5px}
+  .page-footnote{font-size:8px}
+}
+@media(max-width:390px){
+  .page-heading-row h1{font-size:24px}
+  .hero-content h2{font-size:27px}
+  .metric-label{font-size:9px}
+  .metric-detail{font-size:8px}
+  .worksite-main strong{font-size:9px}
+  .worksite-main small{font-size:7px}
+}
