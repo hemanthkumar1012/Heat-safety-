@@ -267,6 +267,7 @@ export default function Home() {
     { id: "people", label: "People", icon: <Users size={15} /> },
     { id: "reports", label: "Reports", icon: <FileBarChart size={15} /> },
     { id: "learning", label: "Learning", icon: <BookOpen size={15} /> },
+    { id: "worker", label: "Worker", icon: <ShieldCheck size={15} /> },
     { id: "schedule", label: "Schedule", icon: <CalendarDays size={15} /> }
   ];
 
