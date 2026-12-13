@@ -591,6 +591,7 @@ export default function Home() {
         </div>)}</div>
         <button className="site-notify-button" onClick={() => void notifyTeam()} disabled={busy === "notify"}><Send size={14} /> {busy === "notify" ? "Recording alert..." : "Send team alert"}</button>
         <p className="site-action-note">{apiReady ? "API connected · updates are sent to the demonstration API." : "Local demo mode · updates stay in this browser session; no external alert is sent."}</p>
+        <p className="site-action-feedback" role="status" aria-live="polite">{status}</p>
       </section>}
       <div className="page-note">Screening scores are prototype indicators, not on-site WBGT readings or medical work-clearance decisions.</div>
     </main>}
