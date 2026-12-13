@@ -857,7 +857,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
     left:-440px;
     width:610px;
     min-width:0;
-    padding:25px 28px;
+    min-height:250px;
+    padding:34px 32px;
     gap:35px;
   }
   .chart-reading-card span{font-size:14px}
