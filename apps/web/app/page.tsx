@@ -118,6 +118,7 @@ export default function Home() {
   const [selected, setSelected] = useState("alert-chennai");
   const [status, setStatus] = useState("Demo workspace · connect the API for live weather");
   const [loading, setLoading] = useState(false);
+  const [apiReady, setApiReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [guidance, setGuidance] = useState("Your safety comes first. Follow your worksite safety plan.");
   const [shiftFormOpen, setShiftFormOpen] = useState(false);
@@ -155,6 +156,7 @@ export default function Home() {
       const [siteData, alertData, shiftData] = await Promise.all([
         requestJson("/api/v1/sites"), requestJson("/api/v1/alerts"), requestJson("/api/v1/shifts")
       ]);
+      setApiReady(true);
       setSites(siteData.items || fallbackSites);
       setAlerts(alertData.items || fallbackAlerts);
       setShifts(shiftData.items || []);
@@ -169,6 +171,7 @@ export default function Home() {
       setForecast(forecastData);
       setStatus("Connected · demonstration ledger · Open-Meteo forecast " + (weatherData ? "available" : "unavailable"));
     } catch {
+      setApiReady(false);
       setSites(fallbackSites);
       setAlerts(fallbackAlerts);
       setStatus("Demo mode · API unavailable · actions are disabled until the API is running");
@@ -191,7 +194,7 @@ export default function Home() {
   }, [language, selectedAlert?.id, selectedAlert?.band]);
 
   async function acknowledge() {
-    if (!selectedAlert) return;
+    if (!selectedAlert || !apiReady) return;
     setBusy("ack");
     try {
       const updated = await requestJson("/api/v1/alerts/" + selectedAlert.id + "/acknowledge", {
@@ -205,7 +208,7 @@ export default function Home() {
   }
 
   async function updateAction(action: ProtectiveAction, actionStatus: ActionStatus) {
-    if (!selectedAlert) return;
+    if (!selectedAlert || !apiReady) return;
     setBusy(action.id);
     try {
       const updated = await requestJson("/api/v1/alerts/" + selectedAlert.id + "/actions/" + action.id, {
@@ -219,7 +222,7 @@ export default function Home() {
   }
 
   async function notifyTeam() {
-    if (!selectedAlert) return;
+    if (!selectedAlert || !apiReady) return;
     setBusy("notify");
     try {
       await requestJson("/api/v1/alerts/" + selectedAlert.id + "/notify", { method: "POST" });
@@ -230,6 +233,10 @@ export default function Home() {
 
   async function createShift(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!apiReady) {
+      setStatus("Start the API before creating a shift. Demo fallback records are read-only.");
+      return;
+    }
     const start = new Date(shiftDraft.starts_at);
     const end = new Date(shiftDraft.ends_at);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
@@ -278,7 +285,7 @@ export default function Home() {
       <header className="topbar">
         <div className="breadcrumb"><span>HeatSafe</span><span className="crumb-slash">/</span><strong>{view === "overview" ? "Overview" : view === "worker" ? "Worker experience" : "Shift planner"}</strong></div>
         <div className="topbar-right">
-          <div className="date-stamp"><CalendarDays size={14} /><span>{new Date().toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</span></div>
+          <div className="date-stamp"><CalendarDays size={14} /><span>{new Date().toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", month: "short", day: "numeric" })}</span></div>
           <div className="topbar-divider" />
           <label className="language-select"><span>Language</span><select value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label="Select language"><option value="en">English</option><option value="te">తెలుగు</option><option value="hi">हिन्दी</option></select><ChevronDown size={13} /></label>
           <button className={"top-icon-button " + (loading ? "spinning" : "")} onClick={loadWorkspace} aria-label="Refresh dashboard" disabled={loading}><RefreshCw size={16} /></button>
@@ -360,14 +367,14 @@ export default function Home() {
               <SectionTitle eyebrow="SUPERVISOR WORKFLOW" title="Action center" detail="Close the loop on safety measures." />
               {selectedAlert ? <>
                 <div className="selected-alert-banner"><div><span className="selected-alert-caption">SELECTED WORKSITE</span><strong>{selectedSite?.name?.replace(" Demonstration Worksite", "") || "Worksite"}</strong><small>{selectedSite?.district || "South India"} · Screening score {selectedAlert.score}</small></div><span className={"risk-tag " + scoreTone(selectedAlert.band)}>{bandLabel(selectedAlert.band)}</span></div>
-                {!selectedAlert.acknowledged ? <button className="acknowledge-button" disabled={busy === "ack"} onClick={acknowledge}>{busy === "ack" ? "Recording..." : <><CheckCircle2 size={15} /> Acknowledge safety review</>}</button> : <div className="acknowledged-line"><CheckCircle2 size={14} /><span>Reviewed by {selectedAlert.acknowledged_by || "supervisor"}</span></div>}
+                {!selectedAlert.acknowledged ? <button className="acknowledge-button" disabled={!apiReady || busy === "ack"} onClick={acknowledge}>{busy === "ack" ? "Recording..." : <><CheckCircle2 size={15} /> Acknowledge safety review</>}</button> : <div className="acknowledged-line"><CheckCircle2 size={14} /><span>Reviewed by {selectedAlert.acknowledged_by || "supervisor"}</span></div>}
                 <div className="action-items-heading"><strong>Protective checklist</strong><span>{selectedAlert.actions.filter((item) => item.status === "completed").length} / {selectedAlert.actions.length} completed</span></div>
                 <div className="action-items-list">{selectedAlert.actions.map((action) => <div className="action-item" key={action.id}>
                   <span className={"action-status-icon " + action.status}>{action.status === "completed" ? <Check size={13} /> : action.status === "in_progress" ? <Clock3 size={13} /> : <span />}</span>
                   <span className="action-item-copy"><strong>{action.title}</strong><small>{action.status.replace("_", " ")}{action.notes ? " · " + action.notes : ""}</small></span>
-                  {action.status !== "completed" && action.status !== "waived" && <button className="mini-complete" disabled={busy === action.id} onClick={() => updateAction(action, "completed")} aria-label={"Complete " + action.title}>{busy === action.id ? "..." : <Check size={14} />}</button>}
+                  {action.status !== "completed" && action.status !== "waived" && <button className="mini-complete" disabled={!apiReady || busy === action.id} onClick={() => updateAction(action, "completed")} aria-label={"Complete " + action.title}>{busy === action.id ? "..." : <Check size={14} />}</button>}
                 </div>)}</div>
-                <button className="notify-button" disabled={busy === "notify"} onClick={notifyTeam}><Send size={14} />{busy === "notify" ? "Queueing notification..." : "Queue team notification"}</button>
+                <button className="notify-button" disabled={!apiReady || busy === "notify"} onClick={notifyTeam}><Send size={14} />{busy === "notify" ? "Queueing notification..." : "Queue team notification"}</button>
               </> : <div className="empty-state">No alerts are available in this workspace.</div>}
             </section>
 
@@ -416,7 +423,7 @@ export default function Home() {
             <label><span>Workload</span><select className="form-select" value={shiftDraft.workload} onChange={(event) => setShiftDraft((draft) => ({ ...draft, workload: event.target.value }))}><option value="light">Light</option><option value="moderate">Moderate</option><option value="heavy">Heavy</option></select></label>
             <label><span>Sun exposure</span><select className="form-select" value={shiftDraft.solar_exposure} onChange={(event) => setShiftDraft((draft) => ({ ...draft, solar_exposure: event.target.value }))}><option value="shade">Shade</option><option value="mixed">Mixed</option><option value="direct_sun">Direct sun</option></select></label>
             <label className="field-span"><span>Team / shift note</span><input className="form-input" placeholder="e.g. Morning harvest team" value={shiftDraft.note} onChange={(event) => setShiftDraft((draft) => ({ ...draft, note: event.target.value }))} /></label>
-            <div className="shift-form-actions"><span>Demo mode · changes reset when the API restarts.</span><button className="button button-primary" type="submit" disabled={busy === "shift"}>{busy === "shift" ? "Saving shift..." : <><Plus size={15} /> Create shift</>}</button></div>
+            <div className="shift-form-actions"><span>Demo mode · changes reset when the API restarts.</span><button className="button button-primary" type="submit" disabled={!apiReady || busy === "shift"}>{busy === "shift" ? "Saving shift..." : <><Plus size={15} /> Create shift</>}</button></div>
           </form>
         </section>}
         <section className="surface-card all-shifts-card"><SectionTitle eyebrow="SCHEDULE" title="Planned work windows" detail={shifts.length + " shifts in the demonstration planner"} /><div className="shift-table-head"><span>WORKSITE / TEAM</span><span>STARTS</span><span>ENDS</span><span>WORKLOAD</span><span>STATUS</span></div>
