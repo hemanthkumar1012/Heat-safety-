@@ -295,20 +295,20 @@ export default function Home() {
       </header>
 
       {view === "overview" && <div className="page-content">
-        <div className="page-heading-row"><div><div className="overline">FIELD INTELLIGENCE <span className="overline-dot" /> SOUTH INDIA</div><h1>Good morning. <span>Let’s protect the team.</span></h1><p className="page-subtitle">A clear view of heat exposure, worksite readiness and the actions that matter today.</p></div>
+        <div className="page-heading-row"><div><div className="overline">FIELD INTELLIGENCE <span className="overline-dot" /> SOUTH INDIA</div><h1>Field operations. <span>People come first.</span></h1><p className="page-subtitle">A clear view of heat exposure, worksite readiness and the actions that matter today.</p></div>
           <div className="heading-actions"><span className={"connection-pill " + (status.startsWith("Connected") ? "connected" : "")}><span />{status.startsWith("Connected") ? "API connected" : "Demo environment"}</span><button className="button button-outline" onClick={loadWorkspace} disabled={loading}><RefreshCw size={14} /> Refresh data</button></div>
         </div>
 
         <section className="hero-panel">
           <div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" />
           <div className="hero-content">
-            <div className="hero-kicker"><span className="live-dot" /> HEAT SAFETY BRIEFING <span className="hero-kicker-sep">/</span> {weather ? "FORECAST CONNECTED" : "DEMO CONDITIONS"}</div>
+            <div className="hero-kicker"><span className="live-dot" /> FIELD OPERATIONS <span className="hero-kicker-sep">/</span> {weather ? "WEATHER FORECAST CONNECTED" : "WEATHER DATA PENDING"}</div>
             <h2>Make the next shift<br /><em>safer by design.</em></h2>
             <p>Turn changing weather conditions into clear, worksite-specific decisions. Give supervisors the context to act before exposure peaks.</p>
             <div className="hero-pills"><span><CloudSun size={14} /> Hourly forecast</span><span><ShieldCheck size={14} /> Action tracking</span><span><Users size={14} /> Worker-first</span></div>
           </div>
           <div className="hero-risk-card">
-            <div className="hero-risk-top"><span>HIGHEST WORKSITE ATTENTION</span><span className="risk-live-indicator"><i /> TODAY</span></div>
+            <div className="hero-risk-top"><span>HIGHEST DEMONSTRATION SCORE</span><span className="risk-live-indicator demo-indicator"><i /> DEMO</span></div>
             <div className="risk-gauge-row">
               <div className={"risk-gauge " + scoreTone(highestRisk?.band || "routine")} style={{ "--score": (highestRisk?.score || 0) + "%" } as React.CSSProperties}><div className="gauge-inner"><strong>{highestRisk?.score ?? "—"}</strong><span>/ 100</span></div></div>
               <div className="gauge-copy"><span className={"risk-tag " + scoreTone(highestRisk?.band || "routine")}>{bandLabel(highestRisk?.band || "routine")}</span><strong>{sites.find((site) => site.id === highestRisk?.site_id)?.name?.replace(" Demonstration Worksite", "") || "No worksite selected"}</strong><small>Priority review recommended</small></div>
@@ -397,10 +397,10 @@ export default function Home() {
       </div>}
 
       {view === "worker" && <div className="page-content worker-page">
-        <div className="page-heading-row"><div><div className="overline">WORKER EXPERIENCE <span className="overline-dot" /> {language.toUpperCase()}</div><h1>Your safety comes <span>first.</span></h1><p className="page-subtitle">Simple, practical guidance for people working outdoors.</p></div><span className="connection-pill"><span /> {language === "te" ? "తెలుగు సహాయం" : language === "hi" ? "हिन्दी सहायता" : "Worker-first guidance"}</span></div>
+        <div className="page-heading-row"><div><div className="overline">WORKER EXPERIENCE <span className="overline-dot" /> {language.toUpperCase()}</div><h1>Your safety comes <span>first.</span></h1><p className="page-subtitle">Simple, practical guidance for people working outdoors.</p></div><span className="connection-pill connected"><span /> {language === "te" ? "తెలుగు సహాయం" : language === "hi" ? "हिन्दी सहायता" : "Worker-first guidance"}</span></div>
         <section className="worker-feature">
           <div className="worker-feature-copy"><div className="hero-kicker"><span className="live-dot" /> PERSONAL HEAT-SAFETY BRIEFING</div><h2>Know the conditions.<br /><em>Take the right action.</em></h2><p>{guidance}</p><div className="worker-alert-note"><ShieldAlert size={16} /><span>This screening score is not a medical assessment or permission to continue working. Follow your worksite safety procedure.</span></div></div>
-          <div className="worker-feature-score"><div className={"worker-score-ring " + scoreTone(selectedAlert?.band || "routine")}><div><strong>{selectedAlert?.score ?? "—"}</strong><small>attention score</small></div></div><span className={"risk-tag " + scoreTone(selectedAlert?.band || "routine")}>{bandLabel(selectedAlert?.band || "routine")}</span><small>{selectedSite?.name?.replace(" Demonstration Worksite", "") || "Select a worksite"}</small></div>
+          <div className="worker-feature-score"><div className={"worker-score-ring " + scoreTone(selectedAlert?.band || "routine")} style={{ "--score": (selectedAlert?.score ?? 0) + "%" } as React.CSSProperties}><div><strong>{selectedAlert?.score ?? "—"}</strong><small>attention score</small></div></div><span className={"risk-tag " + scoreTone(selectedAlert?.band || "routine")}>{bandLabel(selectedAlert?.band || "routine")}</span><small>{selectedSite?.name?.replace(" Demonstration Worksite", "") || "Select a worksite"}</small></div>
         </section>
         <div className="worker-select-row"><label><span>YOUR WORKSITE</span><select className="form-select" value={selected} onChange={(event) => setSelected(event.target.value)}>{alerts.map((alert) => <option key={alert.id} value={alert.id}>{sites.find((site) => site.id === alert.site_id)?.name || alert.site_id}</option>)}</select></label><div className="worker-weather-chip"><CloudSun size={17} /><span><small>Forecast temperature</small><strong>{topHour?.temperature_c != null ? topHour.temperature_c + "°C" : "—"}</strong></span><i /></div></div>
         <SectionTitle eyebrow="SIMPLE STEPS · EVERY SHIFT" title="What you can do right now" detail="Your supervisor is responsible for safe work arrangements. You can always report concerns." />
