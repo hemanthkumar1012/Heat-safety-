@@ -231,23 +231,44 @@ export default function Home() {
 
   async function createShift(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!apiReady) { setStatus("Start the API before creating a shift. Demo fallback records are read-only."); return; }
     const start = new Date(shiftDraft.starts_at);
     const end = new Date(shiftDraft.ends_at);
     if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start) {
-      setStatus("Choose a valid shift window. End time must be after start time."); return;
+      const message = "Choose a valid shift window. End time must be after start time.";
+      setStatus(message);
+      setScheduleFeedback(message);
+      return;
     }
     setBusy("shift");
     try {
-      const created = await requestJson("/api/v1/shifts", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...shiftDraft, starts_at: start.toISOString(), ends_at: end.toISOString() })
-      });
+      const payload = { ...shiftDraft, starts_at: start.toISOString(), ends_at: end.toISOString() };
+      const created: Shift = apiReady
+        ? await requestJson("/api/v1/shifts", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          })
+        : {
+            id: "local-demo-" + Date.now(),
+            worksite_id: payload.worksite_id,
+            starts_at: payload.starts_at,
+            ends_at: payload.ends_at,
+            workload: payload.workload,
+            solar_exposure: payload.solar_exposure,
+            note: payload.note || "Locally created demo shift",
+            status: "planned"
+          };
       setShifts((items) => [...items, created]);
       setShiftFormOpen(false);
-      setStatus("Shift added to the in-memory demonstration planner.");
-    } catch { setStatus("Could not create shift. Check that the API is running."); }
-    finally { setBusy(null); }
+      const message = apiReady
+        ? "Shift saved to the demonstration API."
+        : "Shift created in this browser session only. Connect the API to sync it.";
+      setStatus(message);
+      setScheduleFeedback(message);
+    } catch {
+      const message = "Could not create shift. Check the API connection and try again.";
+      setStatus(message);
+      setScheduleFeedback(message);
+    } finally { setBusy(null); }
   }
 
   function exportReport() {
@@ -483,14 +504,14 @@ export default function Home() {
           <button className={"schedule-bookmark " + (scheduleBookmarked ? "active" : "")} onClick={() => { setScheduleBookmarked((value) => !value); setScheduleFeedback(scheduleBookmarked ? "Schedule removed from bookmarks." : "Schedule saved to bookmarks."); }} aria-label="Bookmark schedule"><BookOpen size={15} /></button>
           <button className={"publish-button " + (schedulePublished ? "published" : "")} onClick={() => { setSchedulePublished((value) => !value); setScheduleFeedback(schedulePublished ? "Schedule returned to draft in this demo session." : "Schedule marked as published in this demo session. No external notifications were sent."); }}>{schedulePublished ? "Published ✓" : "Publish"}</button>
         </div>
-        {shiftFormOpen && <section className="panel shift-create-panel"><div className="shift-form-heading"><div><strong>Create an outdoor shift</strong><small>Attach worksite, exposure and workload context.</small></div><button className="icon-soft" onClick={() => setShiftFormOpen(false)} aria-label="Close shift form"><X size={16} /></button></div><form className="shift-form" onSubmit={createShift}>
+        {shiftFormOpen && <section className="panel shift-create-panel"><div className="shift-form-heading"><div><strong>Create an outdoor shift</strong><small>Attach worksite, exposure and workload context. Without the API, the new shift stays in this browser session.</small></div><button className="icon-soft" onClick={() => setShiftFormOpen(false)} aria-label="Close shift form"><X size={16} /></button></div><form className="shift-form" onSubmit={createShift}>
           <label>Worksite<select className="form-select" value={shiftDraft.worksite_id} onChange={(event) => setShiftDraft((draft) => ({ ...draft, worksite_id: event.target.value }))}>{sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
           <label>Starts<input className="form-input" type="datetime-local" required value={shiftDraft.starts_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, starts_at: event.target.value }))} /></label>
           <label>Ends<input className="form-input" type="datetime-local" required value={shiftDraft.ends_at} onChange={(event) => setShiftDraft((draft) => ({ ...draft, ends_at: event.target.value }))} /></label>
           <label>Workload<select className="form-select" value={shiftDraft.workload} onChange={(event) => setShiftDraft((draft) => ({ ...draft, workload: event.target.value }))}><option value="light">Light</option><option value="moderate">Moderate</option><option value="heavy">Heavy</option></select></label>
           <label>Sun exposure<select className="form-select" value={shiftDraft.solar_exposure} onChange={(event) => setShiftDraft((draft) => ({ ...draft, solar_exposure: event.target.value }))}><option value="shade">Shade</option><option value="mixed">Mixed</option><option value="direct_sun">Direct sun</option></select></label>
           <label>Team note<input className="form-input" placeholder="Morning field team" value={shiftDraft.note} onChange={(event) => setShiftDraft((draft) => ({ ...draft, note: event.target.value }))} /></label>
-          <button className="button-orange" type="submit" disabled={!apiReady || busy === "shift"}>{busy === "shift" ? "Saving..." : "Create shift"}</button>
+          <button className="button-orange" type="submit" disabled={busy === "shift"}>{busy === "shift" ? "Saving..." : "Create shift"}</button>
         </form></section>}
         <div className="schedule-session-status" aria-live="polite">{scheduleFeedback}</div>
         <div className="roster-board">
