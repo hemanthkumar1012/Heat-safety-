@@ -182,6 +182,8 @@ export default function Home() {
 
   useEffect(() => { void loadWorkspace(); }, []);
 
+  useEffect(() => { window.scrollTo(0, 0); }, [view]);
+
   useEffect(() => {
     if (!selectedAlert) return;
     requestJson("/api/v1/guidance", {
