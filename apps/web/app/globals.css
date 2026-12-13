@@ -631,3 +631,84 @@ button:disabled{cursor:not-allowed}
   .worksite-main strong{font-size:9px}
   .worksite-main small{font-size:7px}
 }
+
+
+/* Final responsive refinements: keep these after the desktop polish rules. */
+@media (max-width: 760px) {
+  .page-content { padding: 23px 16px 32px; }
+  .page-heading-row h1 { font-size: 27px; line-height: 1.15; }
+  .page-subtitle { font-size: 12px; line-height: 1.6; }
+  .button { min-height: 40px; font-size: 11px; }
+  .hero-panel { min-height: 0; padding: 22px 19px; gap: 18px; }
+  .hero-content h2 { font-size: 30px; line-height: 1.12; }
+  .hero-content p { font-size: 12px; line-height: 1.65; }
+  .hero-kicker, .hero-risk-top, .risk-live-indicator { font-size: 9px; }
+  .hero-pills span { font-size: 9px; }
+  .hero-risk-card { padding: 16px; }
+  .hero-risk-foot { font-size: 10px; line-height: 1.5; }
+  .metric-card { padding: 13px 12px; }
+  .metric-label { font-size: 11px; line-height: 1.4; }
+  .metric-value { font-size: 25px; }
+  .metric-detail { font-size: 10px; line-height: 1.45; }
+  .worksite-card, .forecast-card, .action-center, .upcoming-card { padding: 16px 14px; }
+  .section-title h2 { font-size: 16px; }
+  .section-title p { font-size: 11px; line-height: 1.5; }
+  .worksite-list { width: 100%; min-width: 0; }
+  .worksite-row { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; grid-template-columns: 31px minmax(0,1fr) 48px 12px; gap: 7px; padding: 11px 2px; }
+  .worksite-type-icon { width: 29px; height: 29px; }
+  .worksite-main { min-width: 0; gap: 4px; }
+  .worksite-main strong { font-size: 11px; }
+  .worksite-main small { min-width: 0; flex-wrap: wrap; font-size: 9px; }
+  .worksite-score strong { font-size: 15px; }
+  .worksite-score small { font-size: 8px; }
+  .worksite-progress-wrap { display: none; }
+  .worksite-card-footer small { width: 100%; margin-left: 0; font-size: 9px; }
+  .forecast-chart { height: 165px; }
+  .forecast-summary small { font-size: 9px; }
+  .forecast-summary strong { font-size: 12px; }
+  .forecast-disclaimer { font-size: 9px; line-height: 1.55; }
+  .selected-alert-caption { font-size: 9px; }
+  .selected-alert-banner strong { font-size: 14px; }
+  .selected-alert-banner small { font-size: 10px; }
+  .acknowledge-button, .notify-button { min-height: 42px; font-size: 11px; }
+  .action-items-heading strong { font-size: 12px; }
+  .action-items-heading span { font-size: 10px; }
+  .action-item-copy { min-width: 0; }
+  .action-item-copy strong { font-size: 11px; line-height: 1.4; }
+  .action-item-copy small { font-size: 9px; line-height: 1.45; }
+  .worker-feature-copy > p { font-size: 12px; line-height: 1.6; }
+  .guidance-card h3 { font-size: 13px; }
+  .guidance-card p { font-size: 10px; line-height: 1.6; }
+  .worker-emergency p { font-size: 10px; line-height: 1.55; }
+  .shift-form-heading p, .shift-form-actions > span { font-size: 11px; line-height: 1.5; }
+  .shift-form label > span { font-size: 10px; }
+  .form-select, .form-input { min-height: 44px; font-size: 12px; }
+  .shift-table-row { font-size: 10px; }
+  .page-footnote { font-size: 9px; line-height: 1.5; }
+  .nav-link { font-size: 10px; min-height: 48px; }
+  .language-select select { font-size: 10px; }
+}
+@media (max-width: 390px) {
+  .page-content { padding-left: 13px; padding-right: 13px; }
+  .page-heading-row h1 { font-size: 25px; }
+  .page-subtitle { font-size: 11px; }
+  .hero-panel { padding: 20px 16px; }
+  .hero-content h2 { font-size: 27px; }
+  .hero-content p { font-size: 11px; }
+  .hero-risk-card { padding: 14px; }
+  .metric-card { padding: 12px 10px; }
+  .metric-label { font-size: 10px; }
+  .metric-value { font-size: 23px; }
+  .metric-detail { font-size: 9px; }
+  .worksite-card, .forecast-card, .action-center, .upcoming-card { padding: 14px 11px; }
+  .worksite-row { grid-template-columns: 29px minmax(0,1fr) 43px 11px; gap: 6px; padding-left: 1px; padding-right: 1px; }
+  .worksite-type-icon { width: 27px; height: 27px; }
+  .worksite-main strong { font-size: 10.5px; }
+  .worksite-main small { font-size: 8.5px; }
+  .worksite-score strong { font-size: 14px; }
+  .worksite-score small { font-size: 7.5px; }
+  .section-title h2 { font-size: 15px; }
+  .section-title p { font-size: 10px; }
+  .action-item-copy strong { font-size: 10px; }
+  .action-item-copy small { font-size: 8.5px; }
+}
