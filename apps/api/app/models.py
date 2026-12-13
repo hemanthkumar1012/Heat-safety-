@@ -39,3 +39,17 @@ class AcknowledgeAlert(BaseModel):
 class UpdateProtectiveAction(BaseModel):
     status: Literal["open", "in_progress", "completed", "waived"]
     notes: str | None = Field(default=None, max_length=500)
+
+
+class ShiftPlanInput(BaseModel):
+    worksite_id: str = Field(min_length=3, max_length=120)
+    starts_at: str = Field(min_length=8, max_length=40)
+    ends_at: str = Field(min_length=8, max_length=40)
+    workload: Literal["light", "moderate", "heavy"] = "moderate"
+    solar_exposure: Literal["shade", "mixed", "direct_sun"] = "mixed"
+    note: str | None = Field(default=None, max_length=500)
+
+
+class GuidanceRequest(BaseModel):
+    language: Literal["en", "te", "hi"] = "en"
+    band: Literal["routine", "elevated", "high", "critical"] = "elevated"

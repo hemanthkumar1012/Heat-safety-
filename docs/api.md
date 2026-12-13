@@ -8,9 +8,13 @@ Base URL: `http://localhost:8000`
 - `POST /api/v1/risk/assess` — assess the transparent screening heuristic.
 - `GET /api/v1/weather/hourly?latitude=13.3667&longitude=78.5667` — hourly forecast from Open-Meteo.
 - `GET /api/v1/dashboard/summary` — illustrative supervisor summary.
+- `GET /api/v1/weather/risk-forecast` — hourly forecast-derived screening scores.
 - `GET /api/v1/alerts` — demonstration alert-to-action ledger.
 - `POST /api/v1/alerts/{alert_id}/acknowledge` — records a demonstration acknowledgement.
 - `PATCH /api/v1/alerts/{alert_id}/actions/{action_id}` — updates an action's demonstration status.
+- `POST /api/v1/alerts/{alert_id}/notify` — queues a demonstration notification event.
+- `POST /api/v1/guidance` — returns approved English, Telugu, or Hindi safety guidance.
+- `GET /api/v1/shifts` and `POST /api/v1/shifts` — demonstration shift-planning records.
 
 ## Example risk request
 ```json

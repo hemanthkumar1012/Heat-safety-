@@ -78,10 +78,36 @@ create table public.protective_actions (
   created_at timestamptz not null default now()
 );
 
+create table public.shift_plans (
+  id uuid primary key default gen_random_uuid(),
+  worksite_id uuid not null references public.worksites(id) on delete cascade,
+  starts_at timestamptz not null,
+  ends_at timestamptz not null,
+  workload text not null check (workload in ('light','moderate','heavy')),
+  solar_exposure text not null check (solar_exposure in ('shade','mixed','direct_sun')),
+  status text not null default 'planned' check (status in ('planned','review','modified','cancelled')),
+  note text,
+  created_by uuid references public.profiles(id) on delete set null,
+  created_at timestamptz not null default now(),
+  check (ends_at > starts_at)
+);
+
+create table public.notification_events (
+  id uuid primary key default gen_random_uuid(),
+  alert_id uuid not null references public.heat_alerts(id) on delete cascade,
+  channel text not null check (channel in ('push','sms','email')),
+  recipient_scope text not null check (recipient_scope in ('worker_group','supervisor','safety_admin')),
+  delivery_status text not null default 'queued' check (delivery_status in ('queued','sent','failed','suppressed')),
+  provider_reference text,
+  created_at timestamptz not null default now()
+);
+
 create index worksites_org_idx on public.worksites(organization_id);
 create index observations_site_time_idx on public.environmental_observations(worksite_id, observed_at desc);
 create index alerts_site_time_idx on public.heat_alerts(worksite_id, issued_at desc);
 create index actions_alert_idx on public.protective_actions(alert_id, status);
+create index shift_plans_site_time_idx on public.shift_plans(worksite_id, starts_at);
+create index notification_events_alert_idx on public.notification_events(alert_id, created_at desc);
 
 -- RLS is enabled on every tenant-bearing table. Policies below intentionally
 -- scope rows to the signed-in user's organization or explicit site membership.
@@ -92,6 +118,8 @@ alter table public.site_memberships enable row level security;
 alter table public.environmental_observations enable row level security;
 alter table public.heat_alerts enable row level security;
 alter table public.protective_actions enable row level security;
+alter table public.shift_plans enable row level security;
+alter table public.notification_events enable row level security;
 
 create policy "profiles can read own profile" on public.profiles
   for select to authenticated using (id = auth.uid());
@@ -138,6 +166,19 @@ create policy "organization members can read protective actions" on public.prote
       join public.profiles p on p.organization_id = w.organization_id
       where a.id = protective_actions.alert_id and p.id = auth.uid()
     )
+  );
+
+create policy "organization members can read shift plans" on public.shift_plans
+  for select to authenticated using (
+    exists (select 1 from public.worksites w join public.profiles p on p.organization_id = w.organization_id
+      where w.id = shift_plans.worksite_id and p.id = auth.uid())
+  );
+
+create policy "organization members can read notification events" on public.notification_events
+  for select to authenticated using (
+    exists (select 1 from public.heat_alerts a join public.worksites w on w.id = a.worksite_id
+      join public.profiles p on p.organization_id = w.organization_id
+      where a.id = notification_events.alert_id and p.id = auth.uid())
   );
 
 -- Writes are deliberately not opened to all authenticated users. Add narrowly

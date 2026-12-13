@@ -4,7 +4,8 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 
-from .models import AcknowledgeAlert, UpdateProtectiveAction, WeatherInput, Site
+from .guidance import get_guidance
+from .models import AcknowledgeAlert, GuidanceRequest, ShiftPlanInput, UpdateProtectiveAction, WeatherInput, Site
 from .risk import assess_heat_risk
 from .weather import get_hourly_forecast
 
@@ -48,6 +49,11 @@ DEMO_ALERTS = {
         {"id": "action-c5", "title": "Record supervisor review", "status": "open", "notes": None},
     ]},
 }
+DEMO_SHIFTS = [
+    {"id": "shift-001", "worksite_id": "site-punganur-01", "starts_at": "2026-12-13T06:00", "ends_at": "2026-12-13T11:00", "workload": "heavy", "solar_exposure": "mixed", "note": "Harvest team", "status": "planned"},
+    {"id": "shift-002", "worksite_id": "site-tirupati-01", "starts_at": "2026-12-13T07:00", "ends_at": "2026-12-13T12:00", "workload": "moderate", "solar_exposure": "direct_sun", "note": "Concrete crew", "status": "review"},
+]
+DEMO_NOTIFICATIONS: list[dict] = []
 
 
 def _open_actions(alert: dict) -> int:
@@ -92,6 +98,26 @@ async def hourly_weather(
         raise HTTPException(status_code=502, detail="Weather provider unavailable; do not treat stale data as current.") from exc
 
 
+@app.get("/api/v1/weather/risk-forecast")
+async def risk_forecast(
+    latitude: float = Query(13.3667, ge=-90, le=90),
+    longitude: float = Query(78.5667, ge=-180, le=180),
+    workload: str = Query("moderate", pattern="^(light|moderate|heavy)$"),
+    solar_exposure: str = Query("mixed", pattern="^(shade|mixed|direct_sun)$"),
+):
+    forecast = await get_hourly_forecast(latitude, longitude)
+    hours = []
+    for hour in forecast["hours"]:
+        if None in (hour["temperature_c"], hour["relative_humidity"], hour["wind_speed_ms"]):
+            continue
+        result = assess_heat_risk(WeatherInput(
+            temperature_c=hour["temperature_c"], relative_humidity=hour["relative_humidity"], wind_speed_ms=hour["wind_speed_ms"],
+            workload=workload, solar_exposure=solar_exposure,
+        ))
+        hours.append({"time": hour["time"], "temperature_c": hour["temperature_c"], "score": result.score, "band": result.band, "headline": result.headline})
+    return {"hours": hours, "source": forecast["source"], "disclaimer": "Forecast-derived screening only; not measured WBGT or a safe-work clearance."}
+
+
 @app.get("/api/v1/dashboard/summary")
 async def dashboard_summary():
     # Demonstration data only. Replace with authenticated, tenant-scoped database queries.
@@ -131,3 +157,30 @@ async def update_protective_action(alert_id: str, action_id: str, payload: Updat
     action["status"] = payload.status
     action["notes"] = payload.notes
     return deepcopy(alert)
+
+
+@app.post("/api/v1/guidance")
+async def worker_guidance(payload: GuidanceRequest):
+    return get_guidance(payload.language, payload.band)
+
+
+@app.get("/api/v1/shifts")
+async def list_shifts():
+    return {"items": deepcopy(DEMO_SHIFTS), "demo": True}
+
+
+@app.post("/api/v1/shifts", status_code=201)
+async def create_shift(payload: ShiftPlanInput):
+    if not any(site.id == payload.worksite_id for site in DEMO_SITES):
+        raise HTTPException(status_code=404, detail="Worksite not found")
+    shift = {"id": f"shift-{len(DEMO_SHIFTS) + 1:03d}", **payload.model_dump(), "status": "planned"}
+    DEMO_SHIFTS.append(shift)
+    return deepcopy(shift)
+
+
+@app.post("/api/v1/alerts/{alert_id}/notify")
+async def notify_team(alert_id: str):
+    alert = _alert(alert_id)
+    notification = {"id": f"notice-{len(DEMO_NOTIFICATIONS) + 1:03d}", "alert_id": alert_id, "site_id": alert["site_id"], "channel": "demo", "status": "queued"}
+    DEMO_NOTIFICATIONS.append(notification)
+    return {"notification": notification, "disclaimer": "Demonstration delivery event only. Configure a consented push or SMS provider before production."}
