@@ -542,3 +542,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Match the reference's floating heat-reading overlay in front of the phone. */
+.worker-chart-area{z-index:4}
+.chart-reading-card{top:96px;left:-390px;width:415px;min-width:0;z-index:8}
+@media(max-width:700px){
+  .worker-chart-area{z-index:4}
+  .chart-reading-card{top:35px;left:8px;width:calc(100% - 16px);min-width:0}
+}
