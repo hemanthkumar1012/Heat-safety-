@@ -483,8 +483,8 @@ export default function Home() {
           <span className="chart-risk-badge">High Risk</span>
           <svg viewBox="0 0 620 390" preserveAspectRatio="none" role="img" aria-label="Illustrative heat-risk curve rising into a high-risk zone">
             <defs><linearGradient id="heatArea" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#efb456" stopOpacity=".76"/><stop offset="100%" stopColor="#9ed76c" stopOpacity=".83"/></linearGradient><linearGradient id="heatLine" x1="0" x2="1"><stop offset="0%" stopColor="#d5ec61"/><stop offset="48%" stopColor="#eab84f"/><stop offset="100%" stopColor="#f27e6b"/></linearGradient></defs>
-            <path d="M0 330 C90 300 105 236 174 180 C238 128 282 64 350 75 C440 90 502 158 620 188 L620 390 L0 390Z" fill="url(#heatArea)" opacity=".9"/>
-            <path d="M0 330 C90 300 105 236 174 180 C238 128 282 64 350 75 C440 90 502 158 620 188" fill="none" stroke="url(#heatLine)" strokeWidth="5"/>
+            <path d="M0 330 C65 300 80 236 130 180 C170 130 190 62 238 75 C330 93 445 164 620 188 L620 390 L0 390Z" fill="url(#heatArea)" opacity=".9"/>
+            <path d="M0 330 C65 300 80 236 130 180 C170 130 190 62 238 75 C330 93 445 164 620 188" fill="none" stroke="url(#heatLine)" strokeWidth="5"/>
             <path d="M220 20 V390" stroke="#f3f5f7" strokeWidth="2" opacity=".8"/><circle cx="220" cy="157" r="9" fill="#f7f8f4" stroke="#dce7e7" strokeWidth="4"/>
           </svg>
           <div className="chart-reading-card"><div><span>Adjusted</span><strong>87.6°F</strong><small>Actual: 85.8°</small></div><div className="cycle-control"><span><Clock3 size={14} /> Work / Rest Cycle</span><div><b>45m</b><b>15m</b></div></div></div>
