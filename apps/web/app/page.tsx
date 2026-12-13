@@ -130,6 +130,7 @@ export default function Home() {
   const [scheduleFiltersOpen, setScheduleFiltersOpen] = useState(false);
   const [schedulePublished, setSchedulePublished] = useState(false);
   const [scheduleBookmarked, setScheduleBookmarked] = useState(false);
+  const [scheduleFeedback, setScheduleFeedback] = useState("Sample roster · assignments are for interface demonstration.");
   const [archiveMessage, setArchiveMessage] = useState("");
 
   const selectedAlert = useMemo(() => alerts.find((alert) => alert.id === selected) || alerts[0], [alerts, selected]);
@@ -287,11 +288,10 @@ export default function Home() {
   const scheduleRangeLabel = rangeStart.toLocaleDateString("en-IN", { month: "short", day: "numeric" }) + " – " + rangeEnd.toLocaleDateString("en-IN", { month: "short", day: "numeric" }) + " (" + rangeStart.getFullYear() + ")";
 
   function addSchedulePerson(slot: string) {
-    setScheduleAssignments((current) => {
-      const existing = current[slot] || [];
-      const nextPerson = schedulePeople[Object.values(current).reduce((sum, names) => sum + names.length, 0) % schedulePeople.length];
-      return { ...current, [slot]: [...existing, nextPerson] };
-    });
+    const assignmentCount = Object.values(scheduleAssignments).reduce((sum, names) => sum + names.length, 0);
+    const nextPerson = schedulePeople[assignmentCount % schedulePeople.length];
+    setScheduleAssignments((current) => ({ ...current, [slot]: [...(current[slot] || []), nextPerson] }));
+    setScheduleFeedback(nextPerson + " added to the selected shift.");
   }
 
   return <div className={"heat-app " + (view === "schedule" ? "schedule-mode" : "")}>
@@ -458,7 +458,7 @@ export default function Home() {
         <div className="schedule-brand"><span><Users size={18} /></span><strong>HR Hub</strong><button aria-label="Collapse menu">«</button></div>
         <label className="schedule-search"><Search size={14} /><input placeholder="Global Search" value={assignedSearch} onChange={(event) => setAssignedSearch(event.target.value)} /></label>
         <button onClick={() => setView("dashboard")}><Activity size={15} /> Dashboard</button>
-        <button onClick={() => { setScheduleBookmarked((value) => !value); setStatus(scheduleBookmarked ? "Schedule removed from bookmarks." : "Schedule saved to bookmarks."); }}><BookOpen size={15} /> Bookmarks <span className="schedule-nav-tail">{scheduleBookmarked ? "★" : "⌄"}</span></button>
+        <button onClick={() => { setScheduleBookmarked((value) => !value); setScheduleFeedback(scheduleBookmarked ? "Schedule removed from bookmarks." : "Schedule saved to bookmarks."); }}><BookOpen size={15} /> Bookmarks <span className="schedule-nav-tail">{scheduleBookmarked ? "★" : "⌄"}</span></button>
         <div className="schedule-nav-label">OPERATIONS</div>
         <button className="selected"><CalendarDays size={15} /> Schedule</button>
         <button onClick={() => { setView("reports"); setStatus("Timecard summary opened in Reports."); }}><Clock3 size={15} /> Timecard</button>
@@ -468,7 +468,7 @@ export default function Home() {
         <button onClick={() => setView("learning")}><HeartPulse size={15} /> Benefits</button>
         <button onClick={() => setView("reports")}><FileText size={15} /> Documents</button>
         <div className="schedule-spacer" />
-        <button onClick={() => setStatus("Schedule preferences are currently stored in this browser session only.")}><Settings size={15} /> Settings</button>
+        <button onClick={() => setScheduleFeedback("Schedule preferences are currently stored in this browser session only.")}><Settings size={15} /> Settings</button>
         <button onClick={() => { setView("dashboard"); document.getElementById("alert-feed")?.scrollIntoView({ behavior: "smooth", block: "center" }); }}><Bell size={15} /> Notifications <span className="notification-count">{totals.unacknowledged || 23}</span></button>
         <div className="schedule-profile"><span>HS</span><div><b>HeatSafe Admin</b><small>Operations workspace</small></div><ChevronDown size={13} /></div>
       </aside>
@@ -480,8 +480,8 @@ export default function Home() {
             {scheduleFiltersOpen && <div className="schedule-filter-menu"><strong>Filter shifts</strong><select value={scheduleFilter} onChange={(event) => setScheduleFilter(event.target.value)}><option>All shifts</option><option>Morning</option><option>Evening</option><option>Special</option></select><button onClick={() => { setScheduleFilter("All shifts"); setAssignedSearch(""); }}>Clear filters</button></div>}
           </div>
           <div className="date-switch"><button onClick={() => setWeekOffset((value) => value - 1)} aria-label="Previous week"><ChevronLeft size={16} /></button><span>{scheduleRangeLabel} <CalendarDays size={13} /></span><button onClick={() => setWeekOffset((value) => value + 1)} aria-label="Next week"><ChevronRight size={16} /></button></div>
-          <button className={"schedule-bookmark " + (scheduleBookmarked ? "active" : "")} onClick={() => setScheduleBookmarked((value) => !value)} aria-label="Bookmark schedule"><BookOpen size={15} /></button>
-          <button className={"publish-button " + (schedulePublished ? "published" : "")} onClick={() => { setSchedulePublished((value) => !value); setStatus(schedulePublished ? "Schedule returned to draft in this demo session." : "Schedule marked as published in this demo session. No external notifications were sent."); }}>{schedulePublished ? "Published ✓" : "Publish"}</button>
+          <button className={"schedule-bookmark " + (scheduleBookmarked ? "active" : "")} onClick={() => { setScheduleBookmarked((value) => !value); setScheduleFeedback(scheduleBookmarked ? "Schedule removed from bookmarks." : "Schedule saved to bookmarks."); }} aria-label="Bookmark schedule"><BookOpen size={15} /></button>
+          <button className={"publish-button " + (schedulePublished ? "published" : "")} onClick={() => { setSchedulePublished((value) => !value); setScheduleFeedback(schedulePublished ? "Schedule returned to draft in this demo session." : "Schedule marked as published in this demo session. No external notifications were sent."); }}>{schedulePublished ? "Published ✓" : "Publish"}</button>
         </div>
         {shiftFormOpen && <section className="panel shift-create-panel"><div className="shift-form-heading"><div><strong>Create an outdoor shift</strong><small>Attach worksite, exposure and workload context.</small></div><button className="icon-soft" onClick={() => setShiftFormOpen(false)} aria-label="Close shift form"><X size={16} /></button></div><form className="shift-form" onSubmit={createShift}>
           <label>Worksite<select className="form-select" value={shiftDraft.worksite_id} onChange={(event) => setShiftDraft((draft) => ({ ...draft, worksite_id: event.target.value }))}>{sites.map((site) => <option key={site.id} value={site.id}>{site.name}</option>)}</select></label>
@@ -492,8 +492,9 @@ export default function Home() {
           <label>Team note<input className="form-input" placeholder="Morning field team" value={shiftDraft.note} onChange={(event) => setShiftDraft((draft) => ({ ...draft, note: event.target.value }))} /></label>
           <button className="button-orange" type="submit" disabled={!apiReady || busy === "shift"}>{busy === "shift" ? "Saving..." : "Create shift"}</button>
         </form></section>}
+        <div className="schedule-session-status" aria-live="polite">{scheduleFeedback}</div>
         <div className="roster-board">
-          <div className="roster-header"><div>POSITION</div><div>SHIFT</div>{scheduleDays.map((day) => <div key={day.key}><span>{day.weekday}</span><b>{day.label}</b></div>)}</div>
+          <div className="roster-header"><div>POSITION & SHIFT</div>{scheduleDays.map((day) => <div key={day.key}><span>{day.weekday}</span><b>{day.label}</b></div>)}</div>
           {[
             { role: "Industrial Engineer", rows: [{ index: 0, shift: "Morning", hours: "8 AM – 3 PM", tone: "morning" }, { index: 1, shift: "Evening", hours: "3 PM – 10 PM", tone: "evening" }] },
             { role: "Pharmaceutical Machine Operator", rows: [{ index: 2, shift: "Morning", hours: "8 AM – 3 PM", tone: "morning" }, { index: 3, shift: "Special", hours: "6 PM – 10 PM", tone: "special" }] }
@@ -501,7 +502,7 @@ export default function Home() {
             const rows = group.rows.filter((row) => (scheduleFilter === "All shifts" || row.shift === scheduleFilter) && (!assignedSearch || group.role.toLowerCase().includes(assignedSearch.toLowerCase()) || schedulePeople.some((person) => person.toLowerCase().includes(assignedSearch.toLowerCase()))));
             if (!rows.length) return null;
             return <div className="roster-group" key={group.role}>
-              <div className="roster-position"><button className="role-add" onClick={() => addSchedulePerson(group.rows[0].index + "-role")} aria-label={"Add worker to " + group.role}><Plus size={15} /></button><strong>{group.role}</strong></div>
+              <div className="roster-position" style={{ gridRow: "span " + rows.length }}><button className="role-add" onClick={() => addSchedulePerson(group.rows[0].index + "-" + scheduleDays[0].key)} aria-label={"Add worker to " + group.role}><Plus size={15} /></button><strong>{group.role}</strong></div>
               {rows.map((row) => <div className="roster-row-fragment" key={row.index}>
                 <div className="roster-shift"><i className={"shift-color " + row.tone} /><div><strong>{row.shift}</strong><small>{row.hours}</small></div></div>
                 {scheduleDays.map((day, dayIndex) => {
