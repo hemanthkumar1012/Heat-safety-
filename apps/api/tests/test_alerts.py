@@ -1,9 +1,16 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def reset_demo_repository():
+    # Each test receives a clean in-memory adapter to avoid order-dependent state.
+    app.state.repository.__init__()
 
 
 def test_health_includes_request_context_headers():
@@ -39,8 +46,24 @@ def test_guidance_is_available_in_telugu():
 
 def test_shift_can_be_planned():
     response = client.post("/api/v1/shifts", json={
-        "worksite_id": "site-punganur-01", "starts_at": "2026-12-14T06:00", "ends_at": "2026-12-14T10:00",
+        "worksite_id": "site-punganur-01", "starts_at": "2026-12-14T06:00:00+05:30", "ends_at": "2026-12-14T10:00:00+05:30",
         "workload": "heavy", "solar_exposure": "mixed", "note": "Pilot team",
     })
     assert response.status_code == 201
     assert response.json()["status"] == "planned"
+
+
+def test_shift_rejects_naive_timestamps():
+    response = client.post("/api/v1/shifts", json={
+        "worksite_id": "site-punganur-01", "starts_at": "2026-12-14T06:00:00",
+        "ends_at": "2026-12-14T10:00:00+05:30", "workload": "heavy",
+    })
+    assert response.status_code == 422
+
+
+def test_shift_rejects_end_before_start():
+    response = client.post("/api/v1/shifts", json={
+        "worksite_id": "site-punganur-01", "starts_at": "2026-12-14T10:00:00+05:30",
+        "ends_at": "2026-12-14T06:00:00+05:30", "workload": "heavy",
+    })
+    assert response.status_code == 422
