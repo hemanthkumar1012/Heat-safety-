@@ -559,7 +559,7 @@ export default function Home() {
                     (dayIndex === 0 ? ["K. Charles"] : []);
                   const names = scheduleAssignments[slot] || defaults;
                   const shown = assignedSearch && !group.role.toLowerCase().includes(assignedSearch.toLowerCase()) ? names.filter((name) => name.toLowerCase().includes(assignedSearch.toLowerCase())) : names;
-                  return <div className="roster-day" key={slot}><div className="roster-assignees">{shown.map((name, index) => <span className="assignee-chip" key={name}><i className={"person-avatar tone-" + ((index + dayIndex) % 5)}>{name.split(" ").map(part => part[0]).join("").slice(0,2)}</i>{name}</span>)}</div><button className="add-assignee" onClick={() => addSchedulePerson(slot)} aria-label={"Add person to " + group.role + " " + row.shift + " on " + day.label}><Plus size={16} /></button></div>;
+                  return <div className="roster-day" key={slot}><div className="roster-assignees">{shown.map((name, index) => <span className="assignee-chip" key={name}><i className={"person-avatar avatar-" + (Math.max(0, schedulePeople.indexOf(name)) % 14)} aria-label={name} title={name} />{name}</span>)}</div><button className="add-assignee" onClick={() => addSchedulePerson(slot)} aria-label={"Add person to " + group.role + " " + row.shift + " on " + day.label}><Plus size={16} /></button></div>;
                 })}
               </div>)}
             </div>;
