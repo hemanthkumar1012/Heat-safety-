@@ -1,11 +1,10 @@
 from datetime import datetime, timezone
-import os
 import httpx
-
-BASE_URL = os.getenv("OPEN_METEO_BASE_URL", "https://api.open-meteo.com/v1/forecast")
+from .core.config import get_settings
 
 
 async def get_hourly_forecast(latitude: float, longitude: float) -> dict:
+    settings = get_settings()
     params = {
         "latitude": latitude,
         "longitude": longitude,
@@ -13,8 +12,8 @@ async def get_hourly_forecast(latitude: float, longitude: float) -> dict:
         "forecast_days": 2,
         "timezone": "auto",
     }
-    async with httpx.AsyncClient(timeout=12.0) as client:
-        response = await client.get(BASE_URL, params=params)
+    async with httpx.AsyncClient(timeout=settings.weather_timeout_seconds) as client:
+        response = await client.get(settings.open_meteo_base_url, params=params)
         response.raise_for_status()
         payload = response.json()
     hourly = payload.get("hourly", {})

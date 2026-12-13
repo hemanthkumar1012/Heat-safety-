@@ -6,6 +6,13 @@ from app.main import app
 client = TestClient(app)
 
 
+def test_health_includes_request_context_headers():
+    response = client.get("/health", headers={"X-Request-ID": "support-trace-1"})
+    assert response.status_code == 200
+    assert response.headers["x-request-id"] == "support-trace-1"
+    assert float(response.headers["x-response-time-ms"]) >= 0
+
+
 def test_alert_can_be_acknowledged():
     response = client.post("/api/v1/alerts/alert-chennai/acknowledge", json={"acknowledged_by": "Test supervisor"})
     assert response.status_code == 200
