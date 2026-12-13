@@ -1,5 +1,5 @@
 from typing import Literal
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import AwareDatetime, BaseModel, Field, ConfigDict, model_validator
 
 
 class WeatherInput(BaseModel):
@@ -43,8 +43,8 @@ class UpdateProtectiveAction(BaseModel):
 
 class ShiftPlanInput(BaseModel):
     worksite_id: str = Field(min_length=3, max_length=120)
-    starts_at: str = Field(min_length=8, max_length=40)
-    ends_at: str = Field(min_length=8, max_length=40)
+    starts_at: AwareDatetime
+    ends_at: AwareDatetime
     workload: Literal["light", "moderate", "heavy"] = "moderate"
     solar_exposure: Literal["shade", "mixed", "direct_sun"] = "mixed"
     note: str | None = Field(default=None, max_length=500)
