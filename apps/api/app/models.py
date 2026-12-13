@@ -1,0 +1,31 @@
+from typing import Literal
+from pydantic import BaseModel, Field, ConfigDict
+
+
+class WeatherInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    temperature_c: float = Field(ge=-20, le=65)
+    relative_humidity: float = Field(ge=0, le=100)
+    wind_speed_ms: float = Field(ge=0, le=40)
+    solar_exposure: Literal["shade", "mixed", "direct_sun"] = "mixed"
+    workload: Literal["light", "moderate", "heavy"] = "moderate"
+    acclimatization: Literal["acclimatised", "unknown", "not_acclimatised"] = "unknown"
+
+
+class RiskResult(BaseModel):
+    score: int
+    band: Literal["routine", "elevated", "high", "critical"]
+    headline: str
+    reasons: list[str]
+    actions: list[str]
+    methodology: str = "HeatSafe screening heuristic v1; not WBGT or medical advice."
+
+
+class Site(BaseModel):
+    id: str
+    name: str
+    district: str
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    work_type: Literal["construction", "agriculture", "delivery", "sanitation", "other"]
+    worker_count: int = Field(ge=0, le=100000)
