@@ -67,3 +67,9 @@ def test_shift_rejects_end_before_start():
         "ends_at": "2026-12-14T06:00:00+05:30", "workload": "heavy",
     })
     assert response.status_code == 422
+
+
+def test_weather_wind_conversion_preserves_missing_values():
+    from app.weather import _wind_kmh_to_ms
+    assert _wind_kmh_to_ms(None) is None
+    assert _wind_kmh_to_ms(36) == 10.0
