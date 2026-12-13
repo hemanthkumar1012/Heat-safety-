@@ -29,3 +29,13 @@ class Site(BaseModel):
     longitude: float = Field(ge=-180, le=180)
     work_type: Literal["construction", "agriculture", "delivery", "sanitation", "other"]
     worker_count: int = Field(ge=0, le=100000)
+
+
+class AcknowledgeAlert(BaseModel):
+    """Prototype payload. Production uses the authenticated supervisor identity."""
+    acknowledged_by: str = Field(min_length=2, max_length=120)
+
+
+class UpdateProtectiveAction(BaseModel):
+    status: Literal["open", "in_progress", "completed", "waived"]
+    notes: str | None = Field(default=None, max_length=500)

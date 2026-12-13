@@ -1,9 +1,10 @@
 import os
+from copy import deepcopy
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
 
-from .models import WeatherInput, Site
+from .models import AcknowledgeAlert, UpdateProtectiveAction, WeatherInput, Site
 from .risk import assess_heat_risk
 from .weather import get_hourly_forecast
 
@@ -27,6 +28,37 @@ DEMO_SITES = [
     Site(id="site-tirupati-01", name="Tirupati Demonstration Worksite", district="Tirupati", latitude=13.6288, longitude=79.4192, work_type="construction", worker_count=42),
     Site(id="site-chennai-01", name="Chennai Demonstration Worksite", district="Chennai", latitude=13.0827, longitude=80.2707, work_type="delivery", worker_count=35),
 ]
+
+# In-memory prototype ledger. It deliberately makes state transitions visible in
+# the demo; replace it with tenant-scoped Supabase writes before deployment.
+DEMO_ALERTS = {
+    "alert-punganur": {"id": "alert-punganur", "site_id": "site-punganur-01", "score": 68, "band": "high", "acknowledged": True, "acknowledged_by": "Demo supervisor", "actions": [
+        {"id": "action-p1", "title": "Confirm drinking water availability", "status": "completed", "notes": "Water station checked."},
+        {"id": "action-p2", "title": "Confirm shaded recovery area", "status": "in_progress", "notes": "Canopy inspection underway."},
+        {"id": "action-p3", "title": "Brief field team on rest plan", "status": "open", "notes": None},
+    ]},
+    "alert-tirupati": {"id": "alert-tirupati", "site_id": "site-tirupati-01", "score": 47, "band": "elevated", "acknowledged": True, "acknowledged_by": "Demo supervisor", "actions": [
+        {"id": "action-t1", "title": "Review concrete-pour timing", "status": "open", "notes": None},
+    ]},
+    "alert-chennai": {"id": "alert-chennai", "site_id": "site-chennai-01", "score": 81, "band": "critical", "acknowledged": False, "acknowledged_by": None, "actions": [
+        {"id": "action-c1", "title": "Escalate to designated safety lead", "status": "open", "notes": None},
+        {"id": "action-c2", "title": "Modify high-exposure delivery routes", "status": "open", "notes": None},
+        {"id": "action-c3", "title": "Confirm water and recovery points", "status": "open", "notes": None},
+        {"id": "action-c4", "title": "Communicate local-language guidance", "status": "open", "notes": None},
+        {"id": "action-c5", "title": "Record supervisor review", "status": "open", "notes": None},
+    ]},
+}
+
+
+def _open_actions(alert: dict) -> int:
+    return sum(action["status"] not in {"completed", "waived"} for action in alert["actions"])
+
+
+def _alert(alert_id: str) -> dict:
+    alert = DEMO_ALERTS.get(alert_id)
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return alert
 
 
 @app.get("/")
@@ -63,11 +95,7 @@ async def hourly_weather(
 @app.get("/api/v1/dashboard/summary")
 async def dashboard_summary():
     # Demonstration data only. Replace with authenticated, tenant-scoped database queries.
-    sample = [
-        {"site_id": DEMO_SITES[0].id, "score": 68, "band": "high", "open_actions": 3, "acknowledged": True},
-        {"site_id": DEMO_SITES[1].id, "score": 47, "band": "elevated", "open_actions": 1, "acknowledged": True},
-        {"site_id": DEMO_SITES[2].id, "score": 81, "band": "critical", "open_actions": 5, "acknowledged": False},
-    ]
+    sample = [{"alert_id": alert["id"], "site_id": alert["site_id"], "score": alert["score"], "band": alert["band"], "open_actions": _open_actions(alert), "acknowledged": alert["acknowledged"]} for alert in DEMO_ALERTS.values()]
     return {
         "items": sample,
         "totals": {
@@ -78,3 +106,28 @@ async def dashboard_summary():
         },
         "demo": True,
     }
+
+
+@app.get("/api/v1/alerts")
+async def list_alerts():
+    """Return the action ledger for the demonstration workspace."""
+    return {"items": deepcopy(list(DEMO_ALERTS.values())), "demo": True, "disclaimer": "In-memory demonstration data; it resets when the API restarts."}
+
+
+@app.post("/api/v1/alerts/{alert_id}/acknowledge")
+async def acknowledge_alert(alert_id: str, payload: AcknowledgeAlert):
+    alert = _alert(alert_id)
+    alert["acknowledged"] = True
+    alert["acknowledged_by"] = payload.acknowledged_by
+    return deepcopy(alert)
+
+
+@app.patch("/api/v1/alerts/{alert_id}/actions/{action_id}")
+async def update_protective_action(alert_id: str, action_id: str, payload: UpdateProtectiveAction):
+    alert = _alert(alert_id)
+    action = next((item for item in alert["actions"] if item["id"] == action_id), None)
+    if not action:
+        raise HTTPException(status_code=404, detail="Protective action not found")
+    action["status"] = payload.status
+    action["notes"] = payload.notes
+    return deepcopy(alert)
