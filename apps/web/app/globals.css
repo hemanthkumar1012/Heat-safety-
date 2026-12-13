@@ -551,3 +551,222 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   .worker-chart-area{z-index:4}
   .chart-reading-card{top:35px;left:8px;width:calc(100% - 16px);min-width:0}
 }
+
+
+/* Reference-match pass: overlapping supervisor phone and grouped HR-style roster. */
+.heat-app.schedule-mode>.top-header{display:none}
+.heat-app.schedule-mode .schedule-page{min-height:100vh}
+.dashboard-layout{position:relative}
+@media(min-width:921px){
+  .dashboard-layout{
+    grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+    gap:14px;
+    padding-right:0;
+  }
+  .phone-preview{
+    position:absolute;
+    right:-12px;
+    top:-55px;
+    width:clamp(286px,23vw,318px);
+    z-index:12;
+    pointer-events:none;
+  }
+  .phone-shell{
+    width:100%;
+    max-width:none;
+    min-height:620px;
+    pointer-events:auto;
+    border-radius:33px;
+  }
+  .phone-content{min-height:480px}
+}
+.phone-view-all{border:0;background:transparent;padding:0;color:#5576ae;font-size:7px;cursor:pointer}
+.phone-view-all:hover{color:#214d98;text-decoration:underline}
+.call-button{cursor:pointer}
+.call-button:hover{background:#f5f7f9;color:#df641e}
+
+/* Schedule shell */
+.schedule-page{grid-template-columns:198px minmax(0,1fr);background:#f7f8fa}
+.schedule-sidebar{
+  background:#fff;
+  border-right:1px solid #e9edf1;
+  padding:18px 13px 14px;
+}
+.schedule-brand{margin:1px 3px 22px}
+.schedule-brand>span{background:#f1f2f3;color:#252d37}
+.schedule-brand strong{font-size:15px;color:#303844}
+.schedule-search{height:34px}
+.schedule-nav-label{margin:21px 5px 8px;font-size:7px;letter-spacing:1px}
+.schedule-sidebar>button{
+  height:34px;
+  font-size:9px;
+  color:#424d59;
+  padding:0 9px;
+  border-radius:8px;
+}
+.schedule-sidebar>button.selected{
+  background:#b9eec3;
+  color:#174f32;
+  box-shadow:none;
+  font-weight:800;
+}
+.schedule-sidebar>button svg{color:#6d7782}
+.schedule-sidebar>button.selected svg{color:#226a42}
+.schedule-nav-tail{margin-left:auto;color:#87919b;font-size:12px}
+.notification-count{
+  margin-left:auto;
+  height:18px;min-width:18px;padding:0 4px;
+  display:grid;place-items:center;border-radius:12px;
+  background:#c5f0ca;color:#277341;font-size:8px;font-weight:800;
+}
+.schedule-profile{border-radius:22px;background:#f2f3f5}
+.schedule-profile>span{background:#f1c7c0;color:#88483e}
+.schedule-main{padding:25px clamp(17px,2.5vw,34px) 35px}
+.schedule-heading{align-items:center;margin-bottom:19px}
+.schedule-heading h1{font-size:24px;margin:0 0 3px}
+.schedule-heading p{display:none}
+.add-shift-top{
+  height:35px;border:0;border-radius:20px;background:#151b18;color:white;
+  padding:0 15px;display:flex;align-items:center;gap:6px;font-size:9px;font-weight:700
+}
+.add-shift-top:hover{background:#29342e}
+.schedule-toolbar{gap:9px;margin-bottom:17px;flex-wrap:nowrap}
+.main-search{width:min(230px,28%);height:36px;border:1px solid #edf0f3;background:white}
+.filter-wrap{position:relative;flex:none}
+.filter-button{height:36px;border-radius:20px;background:#fff;padding:0 13px}
+.filter-button.active{background:#edf8f0;border-color:#d4eadb;color:#347b52}
+.schedule-filter-menu{
+  position:absolute;z-index:30;top:43px;left:0;width:168px;
+  padding:12px;background:#fff;border:1px solid #e8edf1;border-radius:12px;
+  box-shadow:0 12px 28px #1e2d3a1e;display:grid;gap:9px
+}
+.schedule-filter-menu strong{font-size:9px;color:#46515e}
+.schedule-filter-menu select{height:32px;border:1px solid #e8edf1;border-radius:7px;padding:0 7px;background:#fff;font-size:8px}
+.schedule-filter-menu button{height:27px;border:0;border-radius:6px;background:#f3f5f7;color:#66717d;font-size:8px}
+.date-switch{height:36px;margin-left:3px;border-color:#edf0f3}
+.date-switch span{font-size:8px;white-space:nowrap}
+.schedule-bookmark{height:34px;width:34px;border:0;border-radius:50%;background:#e4f7e9;color:#28905c;display:grid;place-items:center;margin-left:auto}
+.schedule-bookmark.active{background:#d4f0d9;color:#145f36}
+.publish-button{height:36px;min-width:78px;margin-left:2px}
+.publish-button.published{background:#158b5c}
+.shift-create-panel{margin-bottom:13px}
+.roster-board{overflow:auto;border-radius:16px;background:transparent;border:0;box-shadow:none}
+.roster-header{
+  grid-template-columns:132px 112px repeat(5,minmax(128px,1fr));
+  min-width:884px;
+  background:transparent;
+  border:0;
+}
+.roster-header>div{
+  height:41px;
+  border:0;
+  background:transparent;
+  justify-content:center;
+  gap:4px;
+}
+.roster-header>div:first-child,.roster-header>div:nth-child(2){
+  justify-content:flex-end;align-items:flex-start;padding:0 10px 8px;
+  font-size:7px;letter-spacing:.55px;color:#969ea7
+}
+.roster-header>div:first-child{grid-column:1/3;display:flex;flex-direction:row;align-items:flex-end}
+.roster-header>div:nth-child(2){display:none}
+.roster-header span{font-size:7px;color:#9099a3}
+.roster-header b{font-size:9px;color:#48525e}
+.roster-group{
+  min-width:884px;
+  display:grid;
+  grid-template-columns:132px 112px repeat(5,minmax(128px,1fr));
+  grid-auto-rows:minmax(104px,auto);
+  gap:0;
+  background:#fff;
+  border-radius:17px;
+  overflow:hidden;
+  margin:0 0 10px;
+  box-shadow:0 4px 14px #2533440a;
+  border:1px solid #f0f2f4;
+}
+.roster-position{
+  grid-row:span 2;
+  position:relative;
+  margin:5px 3px 5px 0;
+  border:1px solid #eef0f3;
+  border-radius:16px;
+  background:#fff;
+  padding:62px 14px 14px;
+  display:flex;align-items:center;justify-content:center;
+}
+.roster-position strong{font-size:10px;color:#343e4a;line-height:1.45;font-weight:600}
+.role-add{
+  position:absolute;top:9px;right:9px;height:27px;width:27px;border:0;
+  border-radius:50%;background:#f4f5f6;color:#7c8792;display:grid;place-items:center
+}
+.role-add:hover{background:#e5f5ea;color:#238354}
+.roster-row-fragment{display:contents}
+.roster-shift{
+  display:flex;align-items:center;gap:8px;padding:10px 9px;
+  border-bottom:1px solid #f1f3f5;min-width:0
+}
+.roster-shift .shift-color{position:static;transform:none;flex:none;width:12px;height:12px}
+.roster-shift>div{display:grid;gap:3px;min-width:0}
+.roster-shift strong{font-size:8px;color:#343f4b;font-weight:600}
+.roster-shift small{font-size:7px;color:#818b95;white-space:nowrap}
+.roster-day{
+  min-width:0;min-height:104px;display:flex;flex-direction:column;gap:5px;
+  padding:7px 6px 8px;border-left:1px solid #f1f3f5;border-bottom:1px solid #f1f3f5;
+}
+.roster-assignees{gap:4px;min-height:0}
+.assignee-chip{
+  height:27px;min-width:0;padding:2px 6px;background:#f6f7f8;
+  font-size:7px;border-radius:16px;gap:5px
+}
+.person-avatar{width:22px;height:22px;font-size:6px}
+.add-assignee{width:28px;height:26px;align-self:center;flex:none}
+.roster-group .roster-day:last-child{border-right:0}
+.schedule-legend{padding:13px 3px;gap:13px;font-size:8px}
+.schedule-demo-note{margin-left:auto;color:#9aa2aa;font-size:7px;letter-spacing:.8px;font-weight:800}
+.scheduled-plans{background:#fff;border:1px solid #edf0f3;border-radius:13px;padding:14px 16px;margin:2px 0 13px}
+.scheduled-plans .section-title{margin-bottom:8px}
+.scheduled-plans .section-title h2{font-size:12px}
+.scheduled-plans .section-title p{font-size:8px}
+.planned-shift-row{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #f0f2f4}
+.planned-shift-row strong{font-size:8px;color:#414c58}
+.planned-shift-row span,.planned-shift-row small{font-size:8px;color:#87909a}
+.no-plans{font-size:8px;color:#969fa8;margin:0;padding:7px 0}
+.schedule-notice{font-size:8px}
+
+/* Tighter phone/dashboard overlap on wide screens. */
+@media(min-width:921px) and (max-width:1180px){
+  .phone-preview{width:270px;right:-7px;top:-48px}
+  .phone-shell{min-height:590px}
+  .phone-content{min-height:448px}
+}
+@media(max-width:920px){
+  .dashboard-layout{grid-template-columns:minmax(0,1.2fr) 280px}
+  .phone-preview{position:static;display:none;width:auto}
+}
+@media(max-width:700px){
+  .heat-app.schedule-mode>.top-header{display:none}
+  .schedule-page{display:block;min-height:100vh}
+  .schedule-sidebar{min-height:0;padding:10px 12px;display:flex;flex-direction:row;align-items:center;gap:7px;overflow-x:auto;border-right:0;border-bottom:1px solid #e9edf1}
+  .schedule-brand{margin:0;flex:none}
+  .schedule-brand button,.schedule-search,.schedule-nav-label,.schedule-sidebar>button:nth-of-type(n+4),.schedule-spacer,.schedule-profile{display:none}
+  .schedule-sidebar>button{height:31px;white-space:nowrap;margin:0;padding:0 8px;font-size:8px;display:flex}
+  .schedule-sidebar>button.selected{background:#b9eec3}
+  .schedule-main{padding:16px 11px 25px}
+  .schedule-toolbar{gap:6px;flex-wrap:wrap}
+  .main-search{width:100%;flex-basis:100%}
+  .date-switch{margin-left:0;max-width:calc(100% - 90px)}
+  .date-switch span{font-size:8px;overflow:hidden;text-overflow:ellipsis}
+  .schedule-bookmark{margin-left:auto}
+  .roster-board{border-radius:12px}
+  .roster-header,.roster-group{min-width:884px}
+  .schedule-demo-note{width:100%;margin:0}
+  .planned-shift-row{grid-template-columns:1fr;gap:3px}
+}
+@media(max-width:390px){
+  .schedule-heading h1{font-size:22px}
+  .date-switch{max-width:calc(100% - 84px)}
+  .filter-button{padding:0 10px}
+  .schedule-bookmark{width:31px;height:31px}
+  .publish-button{min-width:70px;padding:0 11px}
+}
