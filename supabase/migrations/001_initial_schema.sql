@@ -124,6 +124,11 @@ alter table public.notification_events enable row level security;
 create policy "profiles can read own profile" on public.profiles
   for select to authenticated using (id = auth.uid());
 
+-- Do not grant table-wide profile updates: users must never be able to
+-- promote themselves or move their profile to a different organisation.
+revoke update on table public.profiles from anon, authenticated;
+grant update (display_name, preferred_language) on table public.profiles to authenticated;
+
 create policy "profiles can update own preferences" on public.profiles
   for update to authenticated using (id = auth.uid())
   with check (id = auth.uid());
