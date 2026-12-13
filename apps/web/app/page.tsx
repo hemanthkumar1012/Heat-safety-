@@ -246,6 +246,7 @@ export default function Home() {
         return;
       }
       await requestJson("/api/v1/alerts/" + selectedAlert.id + "/notify", { method: "POST" });
+      setDemoNotifications((value) => value + 1);
       setStatus("Demo notification queued. No SMS or push message has been sent.");
     } catch { setStatus("Could not queue notification. Check the API connection."); }
     finally { setBusy(null); }
